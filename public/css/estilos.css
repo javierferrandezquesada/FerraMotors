@@ -1,21 +1,21 @@
 /* ==========================================================================
-   PALETA DE COLORES Y CONFIGURACIÓN BASE (Tema Oscuro Deportivo / 60-30-10)
+   1. PALETA DE COLORES Y CONFIGURACIÓN BASE (Regla 60-30-10)
    ========================================================================== */
 :root {
     /* 60% Dominante: Tonos oscuros de garaje / carbón */
-    --bg-dark-overlay: rgba(18, 18, 18, 0.82); /* Overlay para la imagen de fondo */
-    --card-bg: rgba(28, 28, 28, 0.88);         /* Negro Carbón #1C1C1C con transparencia */
-    --input-bg: #272727;                       /* Gris oscuro grafito para los campos */
+    --bg-dark-overlay: rgba(18, 18, 18, 0.85);
+    --card-bg: rgba(28, 28, 28, 0.88);
+    --input-bg: #272727;
     
-    /* 30% Secundario: Textos y bordes claros para alto contraste */
-    --text-light: #FFFFFF;                     /* Blanco puro para títulos y texto principal */
-    --text-muted: #B0B0B0;                     /* Gris claro para placeholders y subtítulos */
-    --border-color: rgba(255, 255, 255, 0.12); /* Bordes sutiles metálicos */
+    /* 30% Secundario: Textos y bordes claros */
+    --text-light: #FFFFFF;
+    --text-muted: #B0B0B0;
+    --border-color: rgba(255, 255, 255, 0.12);
     
     /* 10% Acento: Rojo Deportivo FerraMotors */
-    --accent-red: #E50914;                    /* Rojo en vivo para CTAs, focus y activos */
-    --accent-red-hover: #FF1E27;              /* Rojo más brillante al pasar el cursor */
-    --accent-red-glow: rgba(229, 9, 20, 0.35); /* Sombra difuminada de neón rojo */
+    --accent-red: #E50914;
+    --accent-red-hover: #FF1E27;
+    --accent-red-glow: rgba(229, 9, 20, 0.35);
 }
 
 * {
@@ -31,74 +31,58 @@ body {
 }
 
 /* ==========================================================================
-   LAYOUT PRINCIPAL Y FONDO CON IMAGEN DE TALLER
+   2. ESTILOS DE AUTENTICACIÓN (LOGIN Y REGISTRO)
    ========================================================================== */
-.auth-wrapper {
+.contenedorAutenticacion {
     display: flex;
-    justify-content: center;   /* Centrado horizontal */
-    align-items: center;       /* Centrado vertical */
+    justify-content: center;
+    align-items: center;
     min-height: 100vh;
-    padding: 1rem;             /* Padding exterior ajustado a 1rem */
-    
-    /* Fondo con superposición oscura (linear-gradient) + Imagen de taller */
+    padding: 1rem;
     background: linear-gradient(var(--bg-dark-overlay), var(--bg-dark-overlay)), 
-                url('../img/fondo1.png') no-repeat center center / cover;
+                url('../img/fondo.jpg') no-repeat center center / cover;
     background-attachment: fixed;
 }
 
-/* ==========================================================================
-   TARJETA CONTENEDORA COMPACTA (.auth-card)
-   ========================================================================== */
-.auth-card {
+.tarjetaAutenticacion {
     display: flex;
     flex-direction: column;    
     width: 100%;
     max-width: 440px;
-    
-    /* Estilo de tarjeta cristalizada (Glassmorphism sutil) */
     background-color: var(--card-bg);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    
     border: 1px solid var(--border-color);
     border-top: 4px solid var(--accent-red);
     border-radius: 12px;
-    
-    /* Relleno interno reducido a 1.5rem 1.75rem para evitar el scroll */
     padding: 1.5rem 1.75rem;
-    
-    /* Sombra profunda para dar relieve 3D sobre el fondo */
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6),
                 0 0 15px rgba(229, 9, 20, 0.05);
 }
 
-/* ==========================================================================
-   LOGOTIPO REDUCIDO Y PESTAÑAS DE NAVEGACIÓN
-   ========================================================================== */
-.auth-header {
+.cabeceraAutenticacion {
     display: flex;
     justify-content: center;
-    margin-bottom: 1rem;       /* Margen inferior reducido a 1rem */
+    margin-bottom: 1rem;
 }
 
 .logo {
-    max-width: 125px;          
+    max-width: 100px;          
     height: auto;
-    border-radius: 8px;        /* ¡Esto redondea las esquinas del logo! */
+    border-radius: 8px;
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
 }
 
-/* Flexbox al 50% para alternar entre Login y Registro */
-.tab-nav {
+.navegacionPestanas {
     display: flex;
     border-bottom: 2px solid var(--border-color);
-    margin-bottom: 1.25rem;    /* Margen ajustado a 1.25rem */
+    margin-bottom: 1.25rem;
 }
 
-.tab-button {
+.botonPestana {
     flex: 1;
     text-align: center;
-    padding: 0.6rem 0;         /* Padding vertical ajustado */
+    padding: 0.6rem 0;
     font-weight: 600;
     font-size: 0.9rem;
     color: var(--text-muted);
@@ -106,39 +90,35 @@ body {
     transition: all 0.3s ease;
 }
 
-.tab-button:hover {
+.botonPestana:hover {
     color: var(--text-light);
 }
 
-/* Pestaña activa resaltada en Rojo Deportivo */
-.tab-button.active {
+.botonPestana.activo {
     color: var(--accent-red);
     border-bottom: 3px solid var(--accent-red);
     margin-bottom: -2px;
     text-shadow: 0 0 10px var(--accent-red-glow);
 }
 
-/* ==========================================================================
-   CAMPOS DEL FORMULARIO E INPUTS COMPACTOS
-   ========================================================================== */
-.auth-form {
+.formularioAutenticacion {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;              /* Espaciado entre campos reducido a 0.85rem */
+    gap: 0.85rem;
 }
 
-.form-group {
+.grupoFormulario {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;              /* Espaciado interno label-input ajustado */
+    gap: 0.35rem;
 }
 
-.form-row {
+.filaFormulario {
     display: flex;
     gap: 0.85rem;
 }
 
-.form-row .form-group {
+.filaFormulario .grupoFormulario {
     flex: 1;
 }
 
@@ -151,7 +131,7 @@ label {
 
 input {
     width: 100%;
-    padding: 0.65rem 1rem;     /* Padding vertical de inputs reducido a 0.65rem */
+    padding: 0.65rem 1rem;
     border: 1px solid var(--border-color);
     border-radius: 6px;
     background-color: var(--input-bg);
@@ -165,14 +145,12 @@ input::placeholder {
     color: #777777;
 }
 
-/* Enfoque en Rojo Deportivo */
 input:focus {
     border-color: var(--accent-red);
     background-color: #1F1F1F;
     box-shadow: 0 0 10px var(--accent-red-glow);
 }
 
-/* Corrección del autocompletado del navegador */
 input:-webkit-autofill,
 input:-webkit-autofill:hover, 
 input:-webkit-autofill:focus, 
@@ -182,15 +160,12 @@ input:-webkit-autofill:active {
     transition: background-color 5000s ease-in-out 0s;
 }
 
-/* ==========================================================================
-   BOTONES, ENLACES Y PIE DE TARJETA
-   ========================================================================== */
-.form-options {
+.opcionesFormulario {
     display: flex;
     justify-content: flex-end;
 }
 
-.forgot-password, .auth-footer a {
+.olvidasteContrasena, .pieAutenticacion a {
     font-size: 0.8rem;
     color: var(--text-muted);
     text-decoration: none;
@@ -198,20 +173,19 @@ input:-webkit-autofill:active {
     transition: color 0.2s ease;
 }
 
-.auth-footer a {
+.pieAutenticacion a {
     color: var(--text-light);
     font-weight: 600;
 }
 
-.forgot-password:hover, .auth-footer a:hover {
+.olvidasteContrasena:hover, .pieAutenticacion a:hover {
     color: var(--accent-red-hover);
     text-decoration: underline;
 }
 
-/* Botón Principal de Acción (CTA) */
-.btn-primary {
+.botonPrincipal {
     width: 100%;
-    padding: 0.75rem;          /* Padding del botón reducido a 0.75rem */
+    padding: 0.75rem;
     background-color: var(--accent-red);
     color: var(--text-light);
     border: none;
@@ -220,43 +194,418 @@ input:-webkit-autofill:active {
     font-weight: 700;
     letter-spacing: 0.5px;
     cursor: pointer;
-    margin-top: 0.25rem;        /* Margen superior del botón reducido */
+    margin-top: 0.25rem;
     box-shadow: 0 4px 15px var(--accent-red-glow);
     transition: all 0.25s ease;
 }
 
-.btn-primary:hover {
+.botonPrincipal:hover {
     background-color: var(--accent-red-hover);
     box-shadow: 0 6px 20px rgba(229, 9, 20, 0.5);
     transform: translateY(-1px);
 }
 
-.btn-primary:active {
+.botonPrincipal:active {
     transform: translateY(0);
     box-shadow: 0 2px 8px var(--accent-red-glow);
 }
 
-.auth-footer {
+.pieAutenticacion {
     text-align: center;
-    margin-top: 1.15rem;       /* Margen superior del pie reducido a 1.15rem */
+    margin-top: 1.15rem;
     font-size: 0.8rem;
     color: var(--text-muted);
 }
 
 /* ==========================================================================
-   DISEÑO RESPONSIVO (PANTALLAS MÓVILES)
+   3. ESTILOS DEL PANEL DEL CLIENTE
    ========================================================================== */
-@media (max-width: 480px) {
-    .auth-wrapper {
+.cuerpoPanel {
+    background: linear-gradient(var(--bg-dark-overlay), var(--bg-dark-overlay)), 
+                url('../img/fondo.jpg') no-repeat center center / cover;
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+/* Cabecera persistente del panel */
+.cabeceraPanel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: rgba(20, 20, 20, 0.92);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.marcaCabecera {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+/* ==========================================================================
+   AJUSTE DE TAMAÑO DEL LOGO EN LA CABECERA
+   ========================================================================== */
+.contenedorLogo {
+    background-color: #FFFFFF;
+    padding: 0.25rem 0.5rem;   /* Padding reducido para compactar el recuadro blanco */
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+}
+
+.logoPequeno {
+    max-width: 45px;           /* Ajustado de 90px a 45px */
+    max-height: 45px;          /* Control de altura máxima para no estirar la cabecera */
+    width: auto;
+    height: auto;
+}
+
+.tituloMarca {
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+    color: var(--text-light);
+}
+
+.tituloMarca b {
+    color: var(--accent-red);
+}
+
+.navegacionPanel {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.itemNavegacion {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.4rem 0;
+    transition: color 0.2s ease;
+}
+
+.itemNavegacion:hover, .itemNavegacion.activo {
+    color: var(--accent-red);
+    border-bottom: 2px solid var(--accent-red);
+}
+
+.badgeUsuario {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.infoUsuario {
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+}
+
+.nombreUsuario {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-light);
+}
+
+.rolUsuario {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.botonSalir {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-light);
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.botonSalir:hover {
+    border-color: var(--accent-red);
+    color: var(--accent-red);
+}
+
+/* Layout de Tarjetas del Panel */
+.contenedorPanel {
+    max-width: 1200px;
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.tarjetaPanel {
+    background-color: var(--card-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--accent-red);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Tarjeta de Bienvenida y Datos */
+.tarjetaBienvenida {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.textoBienvenida h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.textoDestacado {
+    color: var(--accent-red);
+}
+
+.textoBienvenida p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.detallesClientePills {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.pillDetalle {
+    background-color: var(--input-bg);
+    border: 1px solid var(--border-color);
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+}
+
+.etiquetaPill {
+    color: var(--text-muted);
+    margin-right: 0.3rem;
+}
+
+.valorPill {
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.botonPedirCita {
+    width: auto;
+    padding: 0.65rem 1.25rem;
+    margin-top: 0;
+}
+
+/* Filas Flexbox y Tarjetas Interiores */
+.filaGridPanel {
+    display: flex;
+    gap: 1.25rem;
+}
+
+.tarjetaColumnaFlex {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 300px;
+}
+
+.cabeceraTarjeta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.cabeceraTarjeta h3 {
+    font-size: 1.05rem;
+    color: var(--text-light);
+}
+
+.botonSecundario {
+    background: transparent;
+    border: 1px solid var(--accent-red);
+    color: var(--accent-red);
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.botonSecundario:hover {
+    background-color: var(--accent-red);
+    color: var(--text-light);
+}
+
+.cuerpoTarjetaScroll {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.itemVehiculo, .itemCita {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+}
+
+.iconoVehiculo {
+    font-size: 1.5rem;
+    margin-right: 0.8rem;
+}
+
+.detallesVehiculo {
+    flex: 1;
+}
+
+.detallesVehiculo h4, .infoCita h4 {
+    font-size: 0.9rem;
+    color: var(--text-light);
+}
+
+.badgeTipo {
+    font-size: 0.7rem;
+    background-color: rgba(255, 255, 255, 0.1);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    margin-left: 0.4rem;
+    color: var(--text-muted);
+}
+
+.metaVehiculo, .infoCita p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+}
+
+.principalCita {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.badgeFecha {
+    background-color: #121212;
+    border: 1px solid var(--accent-red);
+    color: var(--accent-red);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+/* Badges de Estados */
+.pillEstado {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.estadoEnProceso {
+    background-color: rgba(255, 193, 7, 0.15);
+    color: #FFC107;
+    border: 1px solid #FFC107;
+}
+
+.estadoPendiente {
+    background-color: rgba(23, 162, 184, 0.15);
+    color: #17A2B8;
+    border: 1px solid #17A2B8;
+}
+
+.estadoFinalizada, .estadoPagado {
+    background-color: rgba(40, 167, 69, 0.15);
+    color: #28A745;
+    border: 1px solid #28A745;
+}
+
+/* Tabla de Facturación */
+.tablaResponsiva {
+    overflow-x: auto;
+}
+
+.tablaPanel {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+.tablaPanel th {
+    background-color: rgba(18, 18, 18, 0.6);
+    color: var(--text-muted);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 600;
+}
+
+.tablaPanel td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--text-light);
+}
+
+.tablaPanel tr:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+/* ==========================================================================
+   4. DISEÑO RESPONSIVO (MÓVILES Y TABLETS)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .cabeceraPanel {
+        flex-direction: column;
+        gap: 0.8rem;
+        padding: 0.8rem 1rem;
+    }
+
+    .navegacionPanel {
+        gap: 1rem;
+    }
+
+    .tarjetaBienvenida {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .filaGridPanel {
+        flex-direction: column;
+    }
+
+    .contenedorAutenticacion {
         padding: 0.75rem;
     }
 
-    .auth-card {
+    .tarjetaAutenticacion {
         padding: 1.25rem 1rem;
         background-color: rgba(24, 24, 24, 0.95);
     }
 
-    .form-row {
+    .filaFormulario {
         flex-direction: column;
         gap: 0.85rem;
     }

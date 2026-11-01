@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Panel de Cliente</title>
+    <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="#misVehiculos" class="itemNavegacion activo">Mis Vehículos</a>
+            <a href="#misCitas" class="itemNavegacion">Mis Citas</a>
+            <a href="#resumenFacturacion" class="itemNavegacion">Facturación</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Juan Pérez</span>
+                <span class="rolUsuario">Cliente</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DEL PANEL -->
+    <main class="contenedorPanel">
+
+        <!-- TARJETA DE BIENVENIDA Y DATOS DE CLIENTE -->
+        <section class="tarjetaPanel tarjetaBienvenida">
+            <div class="textoBienvenida">
+                <h2>Bienvenido de nuevo, <span class="textoDestacado" id="clienteNombreSaludo">Juan</span></h2>
+                <p>Gestiona tus vehículos, consulta el estado de tus reparaciones y solicita citas previas.</p>
+            </div>
+            <div class="detallesClientePills">
+                <div class="pillDetalle">
+                    <span class="etiquetaPill">DNI / NIF:</span>
+                    <span class="valorPill" id="clienteDni">12345678X</span>
+                </div>
+                <div class="pillDetalle">
+                    <span class="etiquetaPill">Teléfono:</span>
+                    <span class="valorPill" id="clienteTelefono">600123456</span>
+                </div>
+                <div class="pillDetalle">
+                    <span class="etiquetaPill">Email:</span>
+                    <span class="valorPill" id="clienteEmail">juan.perez@email.com</span>
+                </div>
+            </div>
+            <button class="botonPrincipal botonPedirCita" id="botonNuevaCita">Pedir Nueva Cita</button>
+        </section>
+
+        <!-- FILA FLEXBOX: SECCIÓN VEHÍCULOS Y CITAS -->
+        <div class="filaGridPanel">
+
+            <!-- BLOQUE: MIS VEHÍCULOS -->
+            <section id="misVehiculos" class="tarjetaPanel tarjetaColumnaFlex">
+                <div class="cabeceraTarjeta">
+                    <h3>Mis Vehículos</h3>
+                    <button class="botonSecundario" id="botonAnadirVehiculo">+ Añadir</button>
+                </div>
+                <div class="cuerpoTarjetaScroll" id="listaVehiculos">
+                    
+                    <!-- Vehículo 1 -->
+                    <article class="itemVehiculo" id="vehiculo-1">
+                        <div class="iconoVehiculo">🚗</div>
+                        <div class="detallesVehiculo">
+                            <h4>BMW Serie 3 <span class="badgeTipo">Turismo</span></h4>
+                            <p class="metaVehiculo">Matrícula: <strong>1234-BBB</strong> | Año: 2021</p>
+                        </div>
+                    </article>
+
+                    <!-- Vehículo 2 -->
+                    <article class="itemVehiculo" id="vehiculo-2">
+                        <div class="iconoVehiculo">🏎️</div>
+                        <div class="detallesVehiculo">
+                            <h4>Audi A4 <span class="badgeTipo">Deportivo</span></h4>
+                            <p class="metaVehiculo">Matrícula: <strong>5678-CCC</strong> | Año: 2019</p>
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+
+            <!-- BLOQUE: MIS CITAS -->
+            <section id="misCitas" class="tarjetaPanel tarjetaColumnaFlex">
+                <div class="cabeceraTarjeta">
+                    <h3>Historial y Próximas Citas</h3>
+                </div>
+                <div class="cuerpoTarjetaScroll" id="listaCitas">
+                    
+                    <!-- Cita 1 -->
+                    <article class="itemCita" id="cita-1">
+                        <div class="principalCita">
+                            <span class="badgeFecha">12 NOV - 10:30</span>
+                            <div class="infoCita">
+                                <h4>Revisión Completa y Cambio de Aceite</h4>
+                                <p>Vehículo: BMW Serie 3 (1234-BBB)</p>
+                            </div>
+                        </div>
+                        <span class="pillEstado estadoEnProceso">En Proceso</span>
+                    </article>
+
+                    <!-- Cita 2 -->
+                    <article class="itemCita" id="cita-2">
+                        <div class="principalCita">
+                            <span class="badgeFecha">20 NOV - 16:00</span>
+                            <div class="infoCita">
+                                <h4>Sustitución Pastillas de Freno</h4>
+                                <p>Vehículo: Audi A4 (5678-CCC)</p>
+                            </div>
+                        </div>
+                        <span class="pillEstado estadoPendiente">Pendiente</span>
+                    </article>
+
+                    <!-- Cita 3 -->
+                    <article class="itemCita" id="cita-3">
+                        <div class="principalCita">
+                            <span class="badgeFecha">01 OCT - 09:00</span>
+                            <div class="infoCita">
+                                <h4>Inspección Pre-ITV</h4>
+                                <p>Vehículo: BMW Serie 3 (1234-BBB)</p>
+                            </div>
+                        </div>
+                        <span class="pillEstado estadoFinalizada">Finalizada</span>
+                    </article>
+
+                </div>
+            </section>
+
+        </div>
+
+        <!-- BLOQUE: FACTURACIÓN -->
+        <section id="resumenFacturacion" class="tarjetaPanel">
+            <div class="cabeceraTarjeta">
+                <h3>Resumen de Facturación</h3>
+            </div>
+            <div class="tablaResponsiva">
+                <table class="tablaPanel" id="tablaFacturas">
+                    <thead>
+                        <tr>
+                            <th>Nº Factura</th>
+                            <th>Fecha</th>
+                            <th>Subtotal</th>
+                            <th>IVA (21%)</th>
+                            <th>Total</th>
+                            <th>Estado Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#FAC-2026-089</td>
+                            <td>01/10/2026</td>
+                            <td>150.00 €</td>
+                            <td>31.50 €</td>
+                            <td><strong>181.50 €</strong></td>
+                            <td><span class="pillEstado estadoPagado">Pagado</span></td>
+                        </tr>
+                        <tr>
+                            <td>#FAC-2026-042</td>
+                            <td>15/06/2026</td>
+                            <td>320.00 €</td>
+                            <td>67.20 €</td>
+                            <td><strong>387.20 €</strong></td>
+                            <td><span class="pillEstado estadoPagado">Pagado</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../js/panelCliente.js"></script>
+</body>
+</html>
