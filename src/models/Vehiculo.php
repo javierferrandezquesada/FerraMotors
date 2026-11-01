@@ -1,4 +1,12 @@
 <?php
+/**
+ * Clase Vehiculo - Modelo de entidad para la gestión de la tabla 'vehiculos'
+ * 
+ * Administra el inventario y propiedad de los vehículos registrados por los clientes del taller.
+ * 
+ * @author Javier Ferrández Quesada
+ * @version 1.1
+ */
 
 require_once 'conexion.php';
 
@@ -11,7 +19,18 @@ class Vehiculo {
     private $anio;
     private $tipo;
 
-    // Constructor con parámetros opcionales para emular polimorfismo
+    /**
+     * Constructor de la clase Vehiculo.
+     * Permite la instanciación flexible con parámetros opcionales.
+     *
+     * @param int|null $id ID del vehículo
+     * @param int|null $cliente_id ID del cliente propietario
+     * @param string|null $matricula Matrícula
+     * @param string|null $marca Marca
+     * @param string|null $modelo Modelo
+     * @param int|null $anio Año
+     * @param string|null $tipo Tipo de vehículo
+     */
     public function __construct($id = null, $cliente_id = null, $matricula = null, $marca = null, $modelo = null, $anio = null, $tipo = null) {
         $this->id = $id;
         $this->cliente_id = $cliente_id;
@@ -22,12 +41,11 @@ class Vehiculo {
         $this->tipo = $tipo;
     }
 
-
-
-    // MÉTODOS CRUD
-
     /**
-     * Devuelve un array asociativo con todos los vehículos registrados.
+     * Devuelve un array asociativo con todos los vehículos registrados en la base de datos.
+     *
+     * @return array Listado completo de vehículos.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerVehiculos() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -38,7 +56,11 @@ class Vehiculo {
     }
 
     /**
-     * Elimina un vehículo filtrando por su clave primaria (id).
+     * Elimina un vehículo de la base de datos filtrando por su clave primaria.
+     *
+     * @param int $id ID del vehículo a eliminar.
+     * @return bool True si se eliminó correctamente, false en caso contrario.
+     * @throws PDOException Si falla la ejecución de la sentencia.
      */
     public static function borrarVehiculoByPk($id) {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -48,7 +70,10 @@ class Vehiculo {
     }
 
     /**
-     * Inserta un nuevo vehículo en la base de datos.
+     * Inserta un nuevo vehículo asociado a un cliente en la base de datos.
+     *
+     * @return bool True si la inserción fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function insertarVehiculo() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -67,6 +92,9 @@ class Vehiculo {
 
     /**
      * Actualiza los datos de un vehículo existente.
+     *
+     * @return bool True si la modificación fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function modificarVehiculo() {
         $conexion = Conexion::getInstancia()->getConexion();

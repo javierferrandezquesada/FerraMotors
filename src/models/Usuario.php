@@ -1,4 +1,13 @@
 <?php
+/**
+ * Clase Usuario - Modelo de entidad para la gestión de la tabla 'usuarios'
+ * 
+ * Permite realizar operaciones CRUD e interactúa con la base de datos 
+ * mediante PDO utilizando el patrón Singleton.
+ * 
+ * @author Javier Ferrández Quesada
+ * @version 1.2
+ */
 
 require_once 'conexion.php';
 
@@ -10,7 +19,17 @@ class Usuario {
     private $contrasena;
     private $rol;
 
-    // Constructor con parámetros opcionales para emular polimorfismo
+    /**
+     * Constructor de la clase Usuario.
+     * Permite la instanciación flexible emulando polimorfismo mediante parámetros opcionales.
+     *
+     * @param int|null $id ID del usuario
+     * @param string|null $nombre Nombre del usuario
+     * @param string|null $email Email de acceso
+     * @param string|null $telefono Teléfono
+     * @param string|null $contrasena Contraseña (en texto plano antes de insertar)
+     * @param string|null $rol Rol asignado
+     */
     public function __construct($id = null, $nombre = null, $email = null, $telefono = null, $contrasena = null, $rol = null) {
         $this->id = $id;
         $this->nombre = $nombre;
@@ -20,12 +39,11 @@ class Usuario {
         $this->rol = $rol;
     }
 
-
-    
-    // MÉTODOS CRUD
-
     /**
-     * Devuelve un array asociativo con todos los usuarios registrados.
+     * Devuelve un array asociativo con todos los usuarios registrados en la base de datos.
+     *
+     * @return array Listado completo de usuarios.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerUsuarios() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -36,7 +54,11 @@ class Usuario {
     }
 
     /**
-     * Elimina un usuario filtrando por su clave primaria (id).
+     * Elimina un usuario de la base de datos filtrando por su clave primaria.
+     *
+     * @param int $id ID del usuario a eliminar.
+     * @return bool True si se eliminó correctamente, false en caso contrario.
+     * @throws PDOException Si falla la ejecución de la sentencia.
      */
     public static function borrarUsuarioByPk($id) {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -46,12 +68,16 @@ class Usuario {
     }
 
     /**
-     * Inserta un nuevo usuario en la base de datos cifrando la contraseña con Bcrypt.
+     * Inserta un nuevo usuario en la base de datos.
+     * Cifra automáticamente la contraseña utilizando el algoritmo Bcrypt (`password_hash`).
+     *
+     * @return bool True si la inserción fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function insertarUsuario() {
         $conexion = Conexion::getInstancia()->getConexion();
 
-        // Cifrado con Bcrypt antes de guardar
+        // Cifrado obligatorio con Bcrypt antes de guardar
         $passHash = password_hash($this->contrasena, PASSWORD_BCRYPT);
 
         $sql = "INSERT INTO usuarios (nombre, email, telefono, contrasena, rol) 
@@ -68,7 +94,10 @@ class Usuario {
     }
 
     /**
-     * Actualiza los datos de un usuario existente.
+     * Actualiza los datos de un usuario existente en la base de datos.
+     *
+     * @return bool True si la modificación fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function modificarUsuario() {
         $conexion = Conexion::getInstancia()->getConexion();

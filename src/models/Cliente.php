@@ -1,4 +1,13 @@
 <?php
+/**
+ * Clase Cliente - Modelo de entidad para la gestión de la tabla 'clientes'
+ * 
+ * Gestiona el perfil específico de los clientes vinculados a un usuario,
+ * realizando un JOIN para recuperar datos de contacto.
+ * 
+ * @author Javier Ferrández Quesada
+ * @version 1.1
+ */
 
 require_once 'conexion.php';
 
@@ -7,21 +16,25 @@ class Cliente {
     private $usuario_id;
     private $dni;
 
-    // Constructor con parámetros opcionales para emular polimorfismo
+    /**
+     * Constructor de la clase Cliente.
+     * Permite instanciación flexible con parámetros opcionales.
+     *
+     * @param int|null $id ID del cliente
+     * @param int|null $usuario_id ID del usuario asociado
+     * @param string|null $dni DNI del cliente
+     */
     public function __construct($id = null, $usuario_id = null, $dni = null) {
         $this->id = $id;
         $this->usuario_id = $usuario_id;
         $this->dni = $dni;
     }
 
-    
-
-
-    // MÉTODOS CRUD
-
-
     /**
-     * Devuelve un array asociativo con todos los clientes.
+     * Devuelve un array asociativo con todos los clientes y su información de usuario asociada (mediante JOIN).
+     *
+     * @return array Listado combinado de clientes y usuarios.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerClientes() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -34,7 +47,11 @@ class Cliente {
     }
 
     /**
-     * Elimina un cliente filtrando por su clave primaria (id).
+     * Elimina un cliente de la base de datos filtrando por su clave primaria.
+     *
+     * @param int $id ID del cliente a eliminar.
+     * @return bool True si se eliminó correctamente, false en caso contrario.
+     * @throws PDOException Si falla la ejecución de la sentencia.
      */
     public static function borrarClienteByPk($id) {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -44,7 +61,10 @@ class Cliente {
     }
 
     /**
-     * Inserta un nuevo cliente en la base de datos.
+     * Inserta un nuevo perfil de cliente vinculado a un usuario en la base de datos.
+     *
+     * @return bool True si la inserción fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function insertarCliente() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -59,6 +79,9 @@ class Cliente {
 
     /**
      * Actualiza los datos de un cliente existente.
+     *
+     * @return bool True si la modificación fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function modificarCliente() {
         $conexion = Conexion::getInstancia()->getConexion();
