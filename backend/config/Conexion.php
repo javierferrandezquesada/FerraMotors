@@ -4,13 +4,21 @@ class Conexion {
     private static ?Conexion $instancia = null;
     private ?PDO $conexion = null;
     
-    private string $host = 'localhost';
-    private string $dbname = 'ferramotors_db';
-    private string $user = 'root';
-    private string $pass = '';
-    private string $charset = 'utf8mb4';
+    private string $host;
+    private string $dbname;
+    private string $user;
+    private string $pass;
+    private string $charset;
 
     private function __construct() {
+        $env = parse_ini_file('../../.env');
+
+        $this->host = $env['DB_HOST'];
+        $this->dbname = $env['DB_NAME'];
+        $this->user = $env['DB_USER'];
+        $this->pass = $env['DB_PASS'];
+        $this->charset = $env['DB_CHARSET'];
+
         $dsn = "mysql:host={$this->host};dbname={$this->dbname};charset={$this->charset}";
         try {
             $this->conexion = new PDO($dsn, $this->user, $this->pass, [
@@ -35,4 +43,3 @@ class Conexion {
         return $this->conexion;
     }
 }
-?>
