@@ -6,10 +6,10 @@
  * realizando un JOIN para recuperar datos de contacto.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.1
+ * @version 1.2
  */
 
-require_once 'conexion.php';
+require_once '../config/Conexion.php';
 
 class Cliente {
     private $id;

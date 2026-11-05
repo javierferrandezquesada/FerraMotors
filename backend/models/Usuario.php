@@ -6,10 +6,10 @@
  * mediante PDO utilizando el patrón Singleton.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.2
+ * @version 1.3
  */
 
-require_once 'conexion.php';
+require_once '../config/Conexion.php';
 
 class Usuario {
     private $id;

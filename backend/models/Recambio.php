@@ -5,10 +5,10 @@
  * Administra el inventario y catálogo de piezas del taller de FerraMotors.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.0
+ * @version 1.1
  */
 
-require_once 'conexion.php';
+require_once '../config/Conexion.php';
 
 class Recambio {
     private $id;
