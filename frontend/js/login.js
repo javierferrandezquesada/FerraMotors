@@ -16,7 +16,7 @@ function hacerLogin() {
         contrasena: contrasena.value
     };
 
-    fetch('../backend/endpoints/auth_sw.php', {
+    fetch('../../backend/endpoints/auth_sw.php', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
