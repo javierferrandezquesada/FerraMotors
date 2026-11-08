@@ -3,10 +3,10 @@
  * Clase Usuario - Modelo de entidad para la gestión de la tabla 'usuarios'
  * 
  * Permite realizar operaciones CRUD e interactúa con la base de datos 
- * mediante PDO utilizando el patrón Singleton.
+ * mediante PDO utilizando el patrón Singleton. Integra la gestión de tokens (auth_key).
  * 
  * @author Javier Ferrández Quesada
- * @version 1.3
+ * @version 1.4
  */
 
 require_once '../config/Conexion.php';
@@ -70,6 +70,71 @@ class Usuario {
     }
 
     /**
+     * Valida un token de sesión (auth_key) comprobando su existencia y fecha de caducidad.
+     *
+     * @param string $token Token auth_key a verificar.
+     * @return array|null Datos del usuario autenticado o null si el token no es válido o ha expirado.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function verificarToken($token) {
+        if (empty($token)) {
+            return null;
+        }
+
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "SELECT u.id, u.nombre, u.email, u.telefono, u.rol, c.dni, c.id AS cliente_id 
+                FROM usuarios u 
+                LEFT JOIN clientes c ON u.id = c.usuario_id 
+                WHERE u.auth_key = :token 
+                  AND (u.auth_key_expiracion IS NULL OR u.auth_key_expiracion > NOW()) 
+                LIMIT 1";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':token' => $token]);
+        $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $resultado ?: null;
+    }
+
+    /**
+     * Genera un hash de token único (auth_key) con caducidad de 24 horas y lo almacena en la BD.
+     *
+     * @param int $idUsuario ID del usuario en la base de datos.
+     * @return string Token único generado.
+     * @throws PDOException Si falla la actualización en la base de datos.
+     */
+    public static function generarYGuardarToken($idUsuario) {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $token = bin2hex(random_bytes(32));
+        $expiracion = date('Y-m-d H:i:s', strtotime('+24 hours'));
+
+        $sql = "UPDATE usuarios 
+                SET auth_key = :token, 
+                    auth_key_expiracion = :expiracion 
+                WHERE id = :id";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([
+            ':token'      => $token,
+            ':expiracion' => $expiracion,
+            ':id'         => $idUsuario
+        ]);
+
+        return $token;
+    }
+
+    /**
+     * Invalida el token auth_key de la base de datos para realizar la salida del sistema (Logout).
+     *
+     * @param string $token Token de sesión a eliminar.
+     * @return bool True si se invalidó correctamente, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la ejecución SQL.
+     */
+    public static function cerrarSesionByToken($token) {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "UPDATE usuarios SET auth_key = NULL, auth_key_expiracion = NULL WHERE auth_key = :token";
+        $stmt = $conexion->prepare($sql);
+        return $stmt->execute([':token' => $token]);
+    }
+
+    /**
      * Elimina un usuario de la base de datos filtrando por su clave primaria.
      *
      * @param int $id ID del usuario a eliminar.
@@ -92,6 +157,7 @@ class Usuario {
      */
     public function insertarUsuario() {
         $conexion = Conexion::getInstancia()->getConexion();
+
         $passHash = password_hash($this->contrasena, PASSWORD_BCRYPT);
 
         $sql = "INSERT INTO usuarios (nombre, email, telefono, contrasena, rol) 
@@ -115,6 +181,7 @@ class Usuario {
      */
     public function modificarUsuario() {
         $conexion = Conexion::getInstancia()->getConexion();
+
         $sql = "UPDATE usuarios 
                 SET nombre = :nombre, 
                     email = :email, 

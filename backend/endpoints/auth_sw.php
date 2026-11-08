@@ -3,10 +3,10 @@
  * Servicio Web de Autenticación - Endpoint auth_sw.php
  * 
  * Atiende las peticiones asíncronas (AJAX / fetch) enviadas desde el frontend
- * para el inicio de sesión y registro de clientes.
+ * para el inicio de sesión, registro de clientes y validación de tokens.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.0
+ * @version 1.1
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -42,11 +42,12 @@ switch ($accion) {
                         'msg'     => 'Credenciales incorrectas.'
                     ];
                 } else {
+                    $token = Usuario::generarYGuardarToken($usuario['id']);
                     $arraySalida = [
                         'success' => true,
                         'msg'     => 'Inicio de sesión exitoso.',
                         'datos'   => [
-                            'id'     => $usuario['id'],
+                            'token'  => $token,
                             'nombre' => $usuario['nombre'],
                             'email'  => $usuario['email'],
                             'rol'    => $usuario['rol']
@@ -92,13 +93,15 @@ switch ($accion) {
                 $nuevoCliente = new Cliente(null, $idUsuarioInsertado, $dni);
                 $nuevoCliente->insertarCliente();
 
+                $token = Usuario::generarYGuardarToken($idUsuarioInsertado);
+
                 $conexion->commit();
 
                 $arraySalida = [
                     'success' => true,
                     'msg'     => 'Registro completado con éxito.',
                     'datos'   => [
-                        'id'     => $idUsuarioInsertado,
+                        'token'  => $token,
                         'nombre' => $nombre,
                         'email'  => $email,
                         'rol'    => 'cliente'
@@ -112,6 +115,59 @@ switch ($accion) {
             $arraySalida = [
                 'success' => false,
                 'msg'     => 'Error al procesar el registro: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
+    case 'verificarToken':
+        try {
+            $token = $datos['token'] ?? '';
+
+            if (empty($token)) {
+                $arraySalida = [
+                    'success' => false,
+                    'msg'     => 'No se ha proporcionado un token de sesión.'
+                ];
+            } else {
+                $usuarioSesion = Usuario::verificarToken($token);
+
+                if (!$usuarioSesion) {
+                    $arraySalida = [
+                        'success' => false,
+                        'msg'     => 'Sesión expirada o token no válido.'
+                    ];
+                } else {
+                    $arraySalida = [
+                        'success' => true,
+                        'msg'     => 'Token válido.',
+                        'datos'   => $usuarioSesion
+                    ];
+                }
+            }
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'success' => false,
+                'msg'     => 'Error SQL: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
+    case 'logout':
+        try {
+            $token = $datos['token'] ?? '';
+            if (!empty($token)) {
+                Usuario::cerrarSesionByToken($token);
+            }
+            $arraySalida = [
+                'success' => true,
+                'msg'     => 'Sesión cerrada correctamente.'
+            ];
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'success' => false,
+                'msg'     => 'Error SQL: ' . $e->getMessage()
             ];
         }
         echo json_encode($arraySalida);
