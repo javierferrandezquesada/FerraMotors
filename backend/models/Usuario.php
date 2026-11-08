@@ -12,12 +12,12 @@
 require_once '../config/Conexion.php';
 
 class Usuario {
-    private $id;
-    private $nombre;
-    private $email;
-    private $telefono;
-    private $contrasena;
-    private $rol;
+    protected $id;
+    protected $nombre;
+    protected $email;
+    protected $telefono;
+    protected $contrasena;
+    protected $rol;
 
     /**
      * Constructor de la clase Usuario.
@@ -30,7 +30,7 @@ class Usuario {
      * @param string|null $contrasena Contraseña (en texto plano antes de insertar)
      * @param string|null $rol Rol asignado
      */
-    public function __construct($id = null, $nombre = null, $email = null, $telefono = null, $contrasena = null, $rol = null) {
+    public function __construct($id = null, $nombre = null, $email = null, $telefono = null, $contrasena = null, $rol = 'cliente') {
         $this->id = $id;
         $this->nombre = $nombre;
         $this->email = $email;
@@ -47,10 +47,26 @@ class Usuario {
      */
     public static function obtenerUsuarios() {
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT * FROM usuarios";
+        $sql = "SELECT id, nombre, email, telefono, rol, creado_en FROM usuarios";
         $stmt = $conexion->prepare($sql);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Busca un usuario en la base de datos a partir de su correo electrónico.
+     *
+     * @param string $email Correo electrónico a consultar.
+     * @return array|null Array asociativo con los datos del usuario o null si no existe.
+     * @throws PDOException Si ocurre un error en la consulta.
+     */
+    public static function buscarPorEmail($email) {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "SELECT * FROM usuarios WHERE email = :email LIMIT 1";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':email' => $email]);
+        $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $resultado ?: null;
     }
 
     /**
@@ -76,8 +92,6 @@ class Usuario {
      */
     public function insertarUsuario() {
         $conexion = Conexion::getInstancia()->getConexion();
-
-        // Cifrado obligatorio con Bcrypt antes de guardar
         $passHash = password_hash($this->contrasena, PASSWORD_BCRYPT);
 
         $sql = "INSERT INTO usuarios (nombre, email, telefono, contrasena, rol) 
@@ -101,7 +115,6 @@ class Usuario {
      */
     public function modificarUsuario() {
         $conexion = Conexion::getInstancia()->getConexion();
-
         $sql = "UPDATE usuarios 
                 SET nombre = :nombre, 
                     email = :email, 

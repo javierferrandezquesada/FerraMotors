@@ -2,30 +2,35 @@
 /**
  * Clase Cliente - Modelo de entidad para la gestión de la tabla 'clientes'
  * 
- * Gestiona el perfil específico de los clientes vinculados a un usuario,
- * realizando un JOIN para recuperar datos de contacto.
+ * Hereda de la clase Usuario para reutilizar datos de cuenta e integrar la clave específica DNI.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.2
+ * @version 1.3
  */
 
 require_once '../config/Conexion.php';
+require_once 'Usuario.php';
 
-class Cliente {
-    private $id;
+class Cliente extends Usuario {
+    private $cliente_id;
     private $usuario_id;
     private $dni;
 
     /**
      * Constructor de la clase Cliente.
-     * Permite instanciación flexible con parámetros opcionales.
+     * Invoca el constructor padre (`parent::__construct`) para inicializar los datos de Usuario.
      *
-     * @param int|null $id ID del cliente
+     * @param int|null $cliente_id ID del cliente
      * @param int|null $usuario_id ID del usuario asociado
      * @param string|null $dni DNI del cliente
+     * @param string|null $nombre Nombre completo
+     * @param string|null $email Correo electrónico
+     * @param string|null $telefono Teléfono
+     * @param string|null $contrasena Contraseña en texto plano
      */
-    public function __construct($id = null, $usuario_id = null, $dni = null) {
-        $this->id = $id;
+    public function __construct($cliente_id = null, $usuario_id = null, $dni = null, $nombre = null, $email = null, $telefono = null, $contrasena = null) {
+        parent::__construct($usuario_id, $nombre, $email, $telefono, $contrasena, 'cliente');
+        $this->cliente_id = $cliente_id;
         $this->usuario_id = $usuario_id;
         $this->dni = $dni;
     }
@@ -38,7 +43,7 @@ class Cliente {
      */
     public static function obtenerClientes() {
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT c.*, u.nombre, u.email, u.telefono 
+        $sql = "SELECT c.id AS cliente_id, c.dni, u.id AS usuario_id, u.nombre, u.email, u.telefono, u.rol 
                 FROM clientes c 
                 INNER JOIN usuarios u ON c.usuario_id = u.id";
         $stmt = $conexion->prepare($sql);
@@ -61,7 +66,7 @@ class Cliente {
     }
 
     /**
-     * Inserta un nuevo perfil de cliente vinculado a un usuario en la base de datos.
+     * Inserta un nuevo perfil de cliente en la base de datos vinculado a su usuario.
      *
      * @return bool True si la inserción fue exitosa, false en caso contrario.
      * @throws PDOException Si ocurre un error en la base de datos.
@@ -78,7 +83,7 @@ class Cliente {
     }
 
     /**
-     * Actualiza los datos de un cliente existente.
+     * Actualiza los datos del cliente existente en la base de datos.
      *
      * @return bool True si la modificación fue exitosa, false en caso contrario.
      * @throws PDOException Si ocurre un error en la base de datos.
@@ -91,7 +96,7 @@ class Cliente {
                 WHERE id = :id";
         $stmt = $conexion->prepare($sql);
         return $stmt->execute([
-            ':id'         => $this->id,
+            ':id'         => $this->cliente_id,
             ':usuario_id' => $this->usuario_id,
             ':dni'        => $this->dni
         ]);
