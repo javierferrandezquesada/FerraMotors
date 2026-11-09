@@ -1,5 +1,3 @@
-console.log("registro.js se ha cargado en la página");
-
 const formularioRegistro = document.getElementById("formularioRegistro");
 const nombreCompleto = document.getElementById("nombreCompleto");
 const correoElectronico = document.getElementById("correoElectronico");
@@ -11,15 +9,11 @@ const confirmarContrasena = document.getElementById("confirmarContrasena");
 if (formularioRegistro) {
     formularioRegistro.addEventListener("submit", (event) => {
         event.preventDefault();
-        console.log("Evento submit capturado. Iniciando hacerRegistro()...");
         hacerRegistro();
     });
-} else {
-    console.error("Error: No se encontró el formulario #formularioRegistro en el DOM");
 }
 
 function hacerRegistro() {
-    console.log("Validando contraseñas...");
     if (contrasena.value !== confirmarContrasena.value) {
         alert("Las contraseñas no coinciden.");
         return;
@@ -34,8 +28,6 @@ function hacerRegistro() {
         contrasena: contrasena.value
     };
 
-    console.log("Enviando datos mediante fetch():", datosRegistro);
-
     fetch('../../backend/endpoints/auth_sw.php', {
         method: 'POST',
         headers: {
@@ -45,8 +37,6 @@ function hacerRegistro() {
     })
     .then(response => response.json())
     .then(resultado => {
-        console.log('Respuesta recibida del servidor:', resultado);
-
         if (resultado.success) {
             localStorage.setItem('auth_token', resultado.datos.token);
             localStorage.setItem('usuario_nombre', resultado.datos.nombre);
@@ -59,8 +49,5 @@ function hacerRegistro() {
             alert(resultado.msg);
         }
     })
-    .catch(error => {
-        console.error('Error en la petición fetch:', error);
-        alert("Error de conexión con el servidor");
-    });
+    .catch(error => console.error('Error:', error));
 }

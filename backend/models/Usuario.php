@@ -95,17 +95,32 @@ class Usuario {
     }
 
     /**
-     * Genera un hash de token único (auth_key) con caducidad de 24 horas y lo almacena en la BD.
+     * Genera un token (auth_key) único mediante un HASH (SHA-256) compuesto por
+     * la fecha actual, una clave secreta (passphrase/salt) y el ID del usuario.
      *
      * @param int $idUsuario ID del usuario en la base de datos.
-     * @return string Token único generado.
+     * @return string Token único generado en formato Hash (SHA-256).
      * @throws PDOException Si falla la actualización en la base de datos.
      */
     public static function generarYGuardarToken($idUsuario) {
         $conexion = Conexion::getInstancia()->getConexion();
-        $token = bin2hex(random_bytes(32));
+
+        // 1. Passphrase / Salt secreta
+        $passphraseSalt = "FerraMotors_SecretKey_2024_SaltKey";
+
+        // 2. Fecha actual
+        $fechaActual = date('Y-m-d H:i:s');
+
+        // 3. Cadena combinada (Fecha + Passphrase Salt + ID Usuario)
+        $cadenaBase = $fechaActual . $passphraseSalt . $idUsuario;
+
+        // 4. Hash único (SHA-256)
+        $token = hash('sha256', $cadenaBase);
+
+        // 5. Expiración de 24 horas
         $expiracion = date('Y-m-d H:i:s', strtotime('+24 hours'));
 
+        // 6. Guardar en BD (sobrescribe cualquier token previo)
         $sql = "UPDATE usuarios 
                 SET auth_key = :token, 
                     auth_key_expiracion = :expiracion 
