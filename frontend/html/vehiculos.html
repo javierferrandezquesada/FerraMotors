@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Mis Vehículos</title>
+    <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelCliente.html" class="itemNavegacion">Inicio</a>
+            <a href="vehiculos.html" class="itemNavegacion activo">Mis Vehículos</a>
+            <a href="citas.html" class="itemNavegacion">Mis Citas</a>
+            <a href="facturas.html" class="itemNavegacion">Facturación</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Cliente</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+        <div class="filaGridPanel">
+
+            <!-- COLUMNA IZQUIERDA: FORMULARIO ALTA VEHÍCULO -->
+            <section class="tarjetaPanel tarjetaColumnaFlex">
+                <div class="cabeceraTarjeta">
+                    <h3>Registrar Nuevo Vehículo</h3>
+                </div>
+
+                <form id="formularioVehiculo" class="formularioPanel">
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="matricula">Matrícula</label>
+                            <input type="text" id="matricula" name="matricula" placeholder="1234-BBB" required>
+                        </div>
+
+                        <div class="grupoFormulario">
+                            <label for="tipo">Tipo de Vehículo</label>
+                            <select id="tipo" name="tipo" required>
+                                <option value="Turismo">Turismo</option>
+                                <option value="SUV">SUV / Todoterreno</option>
+                                <option value="Deportivo">Deportivo</option>
+                                <option value="Furgoneta">Furgoneta</option>
+                                <option value="Motocicleta">Motocicleta</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="marca">Marca</label>
+                            <input type="text" id="marca" name="marca" placeholder="Ej. BMW" required>
+                        </div>
+
+                        <div class="grupoFormulario">
+                            <label for="modelo">Modelo</label>
+                            <input type="text" id="modelo" name="modelo" placeholder="Ej. Serie 3" required>
+                        </div>
+                    </div>
+
+                    <div class="grupoFormulario">
+                        <label for="anio">Año de Matriculación</label>
+                        <input type="number" id="anio" name="anio" min="1950" max="2026" placeholder="2022" required>
+                    </div>
+
+                    <button type="submit" class="botonPrincipal">Guardar Vehículo</button>
+                </form>
+            </section>
+
+            <!-- COLUMNA DERECHA: LISTADO DE VEHÍCULOS DEL CLIENTE -->
+            <section class="tarjetaPanel tarjetaColumnaFlex">
+                <div class="cabeceraTarjeta">
+                    <h3>Mis Vehículos Registrados (<span id="contadorVehiculos">0</span>)</h3>
+                </div>
+                <div class="cuerpoTarjetaScroll" id="listaVehiculos">
+                    <p>Cargando vehículos...</p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/vehiculos.js"></script>
+</body>
+</html>
