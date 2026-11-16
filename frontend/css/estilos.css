@@ -691,3 +691,30 @@ input:-webkit-autofill:active {
         gap: 0.85rem;
     }
 }
+
+/* Textarea dentro de formularios del panel y estado cancelada */
+.formularioPanel textarea {
+    width: 100%;
+    padding: 0.65rem 1rem;
+    background-color: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-light);
+    font-size: 0.9rem;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    transition: all 0.25s ease;
+}
+
+.formularioPanel textarea:focus {
+    border-color: var(--accent-red);
+    background-color: #1F1F1F;
+    box-shadow: 0 0 10px var(--accent-red-glow);
+}
+
+.estadoCancelada {
+    background-color: rgba(229, 9, 20, 0.15);
+    color: #FF4D4D;
+    border: 1px solid #FF4D4D;
+}

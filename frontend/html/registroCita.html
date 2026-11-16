@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Registrar Cita</title>
+    <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelCliente.html" class="itemNavegacion">Inicio</a>
+            <a href="vehiculos.html" class="itemNavegacion">Mis Vehículos</a>
+            <a href="citas.html" class="itemNavegacion activo">Mis Citas</a>
+            <a href="facturas.html" class="itemNavegacion">Facturación</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Cliente</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+        <section class="tarjetaPanel tarjetaFormularioCentrada">
+            <div class="cabeceraTarjeta">
+                <h3>Solicitar Nueva Cita</h3>
+                <a href="citas.html" class="botonSecundario botonEnlace">Volver</a>
+            </div>
+
+            <form id="formularioCita" class="formularioPanel">
+                <div class="grupoFormulario">
+                    <label for="vehiculo_id">Vehículo</label>
+                    <select id="vehiculo_id" name="vehiculo_id" required>
+                        <option value="">Cargando tus vehículos...</option>
+                    </select>
+                </div>
+
+                <div class="grupoFormulario">
+                    <label for="fecha_hora">Fecha y Hora Preferida</label>
+                    <input type="datetime-local" id="fecha_hora" name="fecha_hora" required>
+                </div>
+
+                <div class="grupoFormulario">
+                    <label for="motivo">Motivo de la Cita</label>
+                    <textarea id="motivo" name="motivo" rows="4" placeholder="Describe brevemente la revisión, mantenimiento o avería..." required></textarea>
+                </div>
+
+                <button type="submit" id="botonGuardarCita" class="botonPrincipal">Confirmar Cita</button>
+            </form>
+        </section>
+    </main>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/citas.js"></script>
+</body>
+</html>

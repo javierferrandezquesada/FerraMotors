@@ -8,6 +8,7 @@
 </head>
 <body class="cuerpoPanel">
 
+    <!-- CABECERA PRINCIPAL -->
     <header class="cabeceraPanel">
         <div class="marcaCabecera">
             <div class="contenedorLogo">
@@ -32,18 +33,39 @@
         </div>
     </header>
 
+    <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
         <section class="tarjetaPanel">
             <div class="cabeceraTarjeta">
-                <h3>Mis Citas y Solicitud de Cita Previa</h3>
+                <h3>Mis Citas (<span id="contadorCitas">0</span>)</h3>
+                <div class="accionesCabeceraTarjeta">
+                    <a href="registroCita.html" class="botonPrincipal botonEnlace">+ Registrar Cita</a>
+                </div>
             </div>
-            <p>Módulo de gestión de citas en preparación (Tarea TM16 / TM17).</p>
+
+            <div class="tablaContenedor">
+                <table class="tablaPanel">
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Vehículo</th>
+                            <th>Matrícula</th>
+                            <th>Motivo</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaCitas">
+                        <tr>
+                            <td colspan="6">Cargando citas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 
     <script src="../js/auth.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => verificarSesion('cliente'));
-    </script>
+    <script src="../js/citas.js"></script>
 </body>
 </html>

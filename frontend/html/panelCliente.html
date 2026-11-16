@@ -106,14 +106,30 @@
         <!-- BLOQUE 2: MIS CITAS -->
         <section class="tarjetaPanel">
             <div class="cabeceraTarjeta">
-                <h3>Mis Citas</h3>
+                <h3>Mis Citas (<span id="contadorCitasInicio">0</span>)</h3>
                 <div class="accionesCabeceraTarjeta">
                     <a href="citas.html" class="botonSecundario botonEnlace">Ver Todas</a>
-                    <a href="citas.html" class="botonPrincipal botonEnlace">+ Registrar Cita</a>
+                    <a href="registroCita.html" class="botonPrincipal botonEnlace">+ Registrar Cita</a>
                 </div>
             </div>
-            <div id="resumenCitasInicio">
-                <p class="textoSecundarioPanel">Aquí aparecerán tus próximas citas y el estado de tus reparaciones en taller.</p>
+
+            <div class="tablaContenedor">
+                <table class="tablaPanel">
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Vehículo</th>
+                            <th>Matrícula</th>
+                            <th>Motivo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCitasInicio">
+                        <tr>
+                            <td colspan="5">Cargando citas...</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
