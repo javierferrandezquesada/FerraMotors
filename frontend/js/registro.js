@@ -1,3 +1,5 @@
+// Controlador JS para el registro de nuevos clientes - FerraMotors
+
 const formularioRegistro = document.getElementById("formularioRegistro");
 const nombreCompleto = document.getElementById("nombreCompleto");
 const correoElectronico = document.getElementById("correoElectronico");
@@ -6,6 +8,7 @@ const dni = document.getElementById("dni");
 const contrasena = document.getElementById("contrasena");
 const confirmarContrasena = document.getElementById("confirmarContrasena");
 
+// Escuchar el envío del formulario de registro
 if (formularioRegistro) {
     formularioRegistro.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -13,6 +16,7 @@ if (formularioRegistro) {
     });
 }
 
+// Valida las contraseñas, registra el cliente en el backend y guarda su token
 function hacerRegistro() {
     if (contrasena.value !== confirmarContrasena.value) {
         alert("Las contraseñas no coinciden.");
@@ -38,16 +42,13 @@ function hacerRegistro() {
     .then(response => response.json())
     .then(resultado => {
         if (resultado.success) {
+            // Guardar solo el token de sesión generado tras el registro
             localStorage.setItem('auth_token', resultado.datos.token);
-            localStorage.setItem('usuario_nombre', resultado.datos.nombre);
-            localStorage.setItem('usuario_email', resultado.datos.email);
-            localStorage.setItem('usuario_rol', resultado.datos.rol);
-
             alert(resultado.msg);
             window.location.href = 'panelCliente.html';
         } else {
             alert(resultado.msg);
         }
     })
-    .catch(error => console.error('Error:', error));
+    .catch(error => console.error('Error en registro:', error));
 }
