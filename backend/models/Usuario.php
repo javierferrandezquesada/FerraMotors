@@ -70,11 +70,11 @@ class Usuario {
     }
 
     /**
-     * Valida un token de sesión (auth_key) comprobando su existencia y fecha de caducidad.
+     * Verifica si un token (auth_key) es valido y no ha expirado.
+     * Devuelve los datos basicos del usuario autenticado.
      *
-     * @param string $token Token auth_key a verificar.
-     * @return array|null Datos del usuario autenticado o null si el token no es válido o ha expirado.
-     * @throws PDOException Si falla la consulta SQL.
+     * @param string $token Token de autorizacion recibido.
+     * @return array|null Datos del usuario o null si el token es invalido/expirado.
      */
     public static function verificarToken($token) {
         if (empty($token)) {
@@ -82,15 +82,15 @@ class Usuario {
         }
 
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT u.id, u.nombre, u.email, u.telefono, u.rol, c.dni, c.id AS cliente_id 
-                FROM usuarios u 
-                LEFT JOIN clientes c ON u.id = c.usuario_id 
-                WHERE u.auth_key = :token 
-                  AND (u.auth_key_expiracion IS NULL OR u.auth_key_expiracion > NOW()) 
+        $sql = "SELECT id, nombre, email, telefono, rol 
+                FROM usuarios 
+                WHERE auth_key = :token 
+                  AND (auth_key_expiracion IS NULL OR auth_key_expiracion > NOW()) 
                 LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':token' => $token]);
         $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+
         return $resultado ?: null;
     }
 
