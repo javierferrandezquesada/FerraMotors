@@ -3,10 +3,11 @@
  * Servicio Web de Autenticación - Endpoint auth_sw.php
  * 
  * Atiende las peticiones asíncronas (AJAX / fetch) enviadas desde el frontend
- * para el inicio de sesión, registro de clientes y validación de tokens.
+ * para el inicio de sesión, registro de clientes, cierre de sesión y validación
+ * de tokens trabajando con instancias de Usuario y Cliente.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.1
+ * @version 2.0
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -30,33 +31,46 @@ switch ($accion) {
 
             if (empty($email) || empty($contrasena)) {
                 $arraySalida = [
+                    'logged'  => false,
                     'success' => false,
                     'msg'     => 'Por favor, introduce el correo electrónico y la contraseña.'
                 ];
             } else {
                 $usuario = Usuario::buscarPorEmail($email);
 
-                if (!$usuario || !password_verify($contrasena, $usuario['contrasena'])) {
+                if (!$usuario || !password_verify($contrasena, $usuario->getContrasena())) {
                     $arraySalida = [
+                        'logged'  => false,
                         'success' => false,
                         'msg'     => 'Credenciales incorrectas.'
                     ];
                 } else {
-                    $token = Usuario::generarYGuardarToken($usuario['id']);
+                    $token = Usuario::generarYGuardarToken($usuario->getId());
+                    $dni = null;
+
+                    if ($usuario->getRol() === 'cliente') {
+                        $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
+                        $dni = $cliente ? $cliente->getDni() : null;
+                    }
+
                     $arraySalida = [
+                        'logged'  => true,
                         'success' => true,
                         'msg'     => 'Inicio de sesión exitoso.',
                         'datos'   => [
-                            'token'  => $token,
-                            'nombre' => $usuario['nombre'],
-                            'email'  => $usuario['email'],
-                            'rol'    => $usuario['rol']
+                            'token'    => $token,
+                            'nombre'   => $usuario->getNombre(),
+                            'email'    => $usuario->getEmail(),
+                            'telefono' => $usuario->getTelefono(),
+                            'rol'      => $usuario->getRol(),
+                            'dni'      => $dni
                         ]
                     ];
                 }
             }
         } catch (PDOException $e) {
             $arraySalida = [
+                'logged'  => false,
                 'success' => false,
                 'msg'     => 'Error SQL: ' . $e->getMessage()
             ];
@@ -74,11 +88,13 @@ switch ($accion) {
 
             if (empty($nombre) || empty($email) || empty($telefono) || empty($dni) || empty($contrasena)) {
                 $arraySalida = [
+                    'logged'  => false,
                     'success' => false,
                     'msg'     => 'Todos los campos son obligatorios.'
                 ];
             } else if (Usuario::buscarPorEmail($email) !== null) {
                 $arraySalida = [
+                    'logged'  => false,
                     'success' => false,
                     'msg'     => 'El correo electrónico ya se encuentra registrado.'
                 ];
@@ -98,13 +114,16 @@ switch ($accion) {
                 $conexion->commit();
 
                 $arraySalida = [
+                    'logged'  => true,
                     'success' => true,
                     'msg'     => 'Registro completado con éxito.',
                     'datos'   => [
-                        'token'  => $token,
-                        'nombre' => $nombre,
-                        'email'  => $email,
-                        'rol'    => 'cliente'
+                        'token'    => $token,
+                        'nombre'   => $nombre,
+                        'email'    => $email,
+                        'telefono' => $telefono,
+                        'rol'      => 'cliente',
+                        'dni'      => $dni
                     ]
                 ];
             }
@@ -113,6 +132,7 @@ switch ($accion) {
                 $conexion->rollBack();
             }
             $arraySalida = [
+                'logged'  => false,
                 'success' => false,
                 'msg'     => 'Error al procesar el registro: ' . $e->getMessage()
             ];
@@ -123,30 +143,44 @@ switch ($accion) {
     case 'verificarToken':
         try {
             $token = $datos['token'] ?? '';
+            $usuario = Usuario::getUsuarioByToken($token);
 
-            if (empty($token)) {
+            if (!$usuario) {
                 $arraySalida = [
+                    'logged'  => false,
                     'success' => false,
-                    'msg'     => 'No se ha proporcionado un token de sesión.'
+                    'msg'     => 'Sesión expirada o token no válido.'
                 ];
             } else {
-                $usuarioSesion = Usuario::verificarToken($token);
+                $dni = null;
+                $clienteId = null;
 
-                if (!$usuarioSesion) {
-                    $arraySalida = [
-                        'success' => false,
-                        'msg'     => 'Sesión expirada o token no válido.'
-                    ];
-                } else {
-                    $arraySalida = [
-                        'success' => true,
-                        'msg'     => 'Token válido.',
-                        'datos'   => $usuarioSesion
-                    ];
+                if ($usuario->getRol() === 'cliente') {
+                    $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
+                    if ($cliente) {
+                        $dni = $cliente->getDni();
+                        $clienteId = $cliente->getClienteId();
+                    }
                 }
+
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => true,
+                    'msg'     => 'Sesión válida.',
+                    'datos'   => [
+                        'id'         => $usuario->getId(),
+                        'cliente_id' => $clienteId,
+                        'nombre'     => $usuario->getNombre(),
+                        'email'      => $usuario->getEmail(),
+                        'telefono'   => $usuario->getTelefono(),
+                        'rol'        => $usuario->getRol(),
+                        'dni'        => $dni
+                    ]
+                ];
             }
         } catch (PDOException $e) {
             $arraySalida = [
+                'logged'  => false,
                 'success' => false,
                 'msg'     => 'Error SQL: ' . $e->getMessage()
             ];
@@ -161,11 +195,13 @@ switch ($accion) {
                 Usuario::cerrarSesionByToken($token);
             }
             $arraySalida = [
+                'logged'  => false,
                 'success' => true,
                 'msg'     => 'Sesión cerrada correctamente.'
             ];
         } catch (PDOException $e) {
             $arraySalida = [
+                'logged'  => false,
                 'success' => false,
                 'msg'     => 'Error SQL: ' . $e->getMessage()
             ];
@@ -175,6 +211,7 @@ switch ($accion) {
 
     default:
         echo json_encode([
+            'logged'  => false,
             'success' => false,
             'msg'     => 'Acción no válida o no especificada.'
         ]);

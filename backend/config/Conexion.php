@@ -23,7 +23,7 @@ class Conexion {
         try {
             $this->conexion = new PDO($dsn, $this->user, $this->pass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ,
             ]);
         } catch (PDOException $e) {
             throw new PDOException("Error de conexión: " . $e->getMessage());

@@ -6,7 +6,7 @@
  * mediante PDO utilizando el patrón Singleton. Integra la gestión de tokens (auth_key).
  * 
  * @author Javier Ferrández Quesada
- * @version 1.4
+ * @version 2.0
  */
 
 require_once '../config/Conexion.php';
@@ -27,7 +27,7 @@ class Usuario {
      * @param string|null $nombre Nombre del usuario
      * @param string|null $email Email de acceso
      * @param string|null $telefono Teléfono
-     * @param string|null $contrasena Contraseña (en texto plano antes de insertar)
+     * @param string|null $contrasena Contraseña (en texto plano antes de insertar o hash desde BD)
      * @param string|null $rol Rol asignado
      */
     public function __construct($id = null, $nombre = null, $email = null, $telefono = null, $contrasena = null, $rol = 'cliente') {
@@ -40,43 +40,125 @@ class Usuario {
     }
 
     /**
-     * Devuelve un array asociativo con todos los usuarios registrados en la base de datos.
+     * Obtiene el ID del usuario.
      *
-     * @return array Listado completo de usuarios.
+     * @return int|null ID del usuario.
+     */
+    public function getId() {
+        return $this->id;
+    }
+
+    /**
+     * Obtiene el nombre del usuario.
+     *
+     * @return string|null Nombre del usuario.
+     */
+    public function getNombre() {
+        return $this->nombre;
+    }
+
+    /**
+     * Obtiene el correo electrónico del usuario.
+     *
+     * @return string|null Correo electrónico.
+     */
+    public function getEmail() {
+        return $this->email;
+    }
+
+    /**
+     * Obtiene el teléfono de contacto del usuario.
+     *
+     * @return string|null Teléfono del usuario.
+     */
+    public function getTelefono() {
+        return $this->telefono;
+    }
+
+    /**
+     * Obtiene la contraseña cifrada (hash) del usuario.
+     *
+     * @return string|null Contraseña cifrada.
+     */
+    public function getContrasena() {
+        return $this->contrasena;
+    }
+
+    /**
+     * Obtiene el rol asignado al usuario en el sistema.
+     *
+     * @return string|null Rol del usuario.
+     */
+    public function getRol() {
+        return $this->rol;
+    }
+
+    /**
+     * Devuelve un listado de objetos Usuario con todos los registros de la base de datos.
+     *
+     * @return Usuario[] Array de instancias de Usuario.
      * @throws PDOException Si falla la consulta SQL.
      */
-    public static function obtenerUsuarios() {
+    public static function obtenerUsuarios(): array {
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT id, nombre, email, telefono, rol, creado_en FROM usuarios";
+        $sql = "SELECT id, nombre, email, telefono, rol FROM usuarios WHERE TRUE";
         $stmt = $conexion->prepare($sql);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $usuarios = [];
+        while ($fila = $stmt->fetch(PDO::FETCH_OBJ)) {
+            $usuarios[] = new Usuario(
+                $fila->id,
+                $fila->nombre,
+                $fila->email,
+                $fila->telefono,
+                null,
+                $fila->rol
+            );
+        }
+        return $usuarios;
     }
 
     /**
      * Busca un usuario en la base de datos a partir de su correo electrónico.
      *
-     * @param string $email Correo electrónico a consultar.
-     * @return array|null Array asociativo con los datos del usuario o null si no existe.
+     * @param string|null $email Correo electrónico a consultar.
+     * @return Usuario|null Instancia de Usuario con los datos encontrados o null si no existe.
      * @throws PDOException Si ocurre un error en la consulta.
      */
-    public static function buscarPorEmail($email) {
+    public static function buscarPorEmail(?string $email): ?Usuario {
+        if (empty($email)) {
+            return null;
+        }
+
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "SELECT * FROM usuarios WHERE email = :email LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':email' => $email]);
-        $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $resultado ?: null;
+        $fila = $stmt->fetch(PDO::FETCH_OBJ);
+
+        if (!$fila) {
+            return null;
+        }
+
+        return new Usuario(
+            $fila->id,
+            $fila->nombre,
+            $fila->email,
+            $fila->telefono,
+            $fila->contrasena,
+            $fila->rol
+        );
     }
 
     /**
-     * Verifica si un token (auth_key) es valido y no ha expirado.
-     * Devuelve los datos basicos del usuario autenticado.
+     * Valida si un token (auth_key) existe y no ha expirado, devolviendo el objeto Usuario asociado.
      *
-     * @param string $token Token de autorizacion recibido.
-     * @return array|null Datos del usuario o null si el token es invalido/expirado.
+     * @param string|null $token Token de autorización recibido.
+     * @return Usuario|null Instancia de Usuario autenticado o null si el token es inválido/expirado.
+     * @throws PDOException Si ocurre un error en la consulta SQL.
      */
-    public static function verificarToken($token) {
+    public static function getUsuarioByToken(?string $token): ?Usuario {
         if (empty($token)) {
             return null;
         }
@@ -89,9 +171,20 @@ class Usuario {
                 LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':token' => $token]);
-        $resultado = $stmt->fetch(PDO::FETCH_ASSOC);
+        $fila = $stmt->fetch(PDO::FETCH_OBJ);
 
-        return $resultado ?: null;
+        if (!$fila) {
+            return null;
+        }
+
+        return new Usuario(
+            $fila->id,
+            $fila->nombre,
+            $fila->email,
+            $fila->telefono,
+            null,
+            $fila->rol
+        );
     }
 
     /**
@@ -102,7 +195,7 @@ class Usuario {
      * @return string Token único generado en formato Hash (SHA-256).
      * @throws PDOException Si falla la actualización en la base de datos.
      */
-    public static function generarYGuardarToken($idUsuario) {
+    public static function generarYGuardarToken($idUsuario): string {
         $conexion = Conexion::getInstancia()->getConexion();
 
         // 1. Passphrase / Salt secreta
@@ -138,11 +231,11 @@ class Usuario {
     /**
      * Invalida el token auth_key de la base de datos para realizar la salida del sistema (Logout).
      *
-     * @param string $token Token de sesión a eliminar.
+     * @param string|null $token Token de sesión a eliminar.
      * @return bool True si se invalidó correctamente, false en caso contrario.
      * @throws PDOException Si ocurre un error en la ejecución SQL.
      */
-    public static function cerrarSesionByToken($token) {
+    public static function cerrarSesionByToken(?string $token): bool {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "UPDATE usuarios SET auth_key = NULL, auth_key_expiracion = NULL WHERE auth_key = :token";
         $stmt = $conexion->prepare($sql);
@@ -156,7 +249,7 @@ class Usuario {
      * @return bool True si se eliminó correctamente, false en caso contrario.
      * @throws PDOException Si falla la ejecución de la sentencia.
      */
-    public static function borrarUsuarioByPk($id) {
+    public static function borrarUsuarioByPk($id): bool {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "DELETE FROM usuarios WHERE id = :id";
         $stmt = $conexion->prepare($sql);
@@ -170,7 +263,7 @@ class Usuario {
      * @return bool True si la inserción fue exitosa, false en caso contrario.
      * @throws PDOException Si ocurre un error en la base de datos.
      */
-    public function insertarUsuario() {
+    public function insertarUsuario(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
 
         $passHash = password_hash($this->contrasena, PASSWORD_BCRYPT);
@@ -194,7 +287,7 @@ class Usuario {
      * @return bool True si la modificación fue exitosa, false en caso contrario.
      * @throws PDOException Si ocurre un error en la base de datos.
      */
-    public function modificarUsuario() {
+    public function modificarUsuario(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
 
         $sql = "UPDATE usuarios 
