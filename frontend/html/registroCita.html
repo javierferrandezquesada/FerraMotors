@@ -50,8 +50,15 @@
                 </div>
 
                 <div class="grupoFormulario">
-                    <label for="fecha_hora">Fecha y Hora Preferida</label>
-                    <input type="datetime-local" id="fecha_hora" name="fecha_hora" required>
+                    <label for="fecha">Fecha de la Cita</label>
+                    <input type="date" id="fecha" name="fecha" required>
+                </div>
+
+                <div class="grupoFormulario">
+                    <label for="hora">Hora Disponible</label>
+                    <select id="hora" name="hora" required disabled>
+                        <option value="">Selecciona primero una fecha...</option>
+                    </select>
                 </div>
 
                 <div class="grupoFormulario">

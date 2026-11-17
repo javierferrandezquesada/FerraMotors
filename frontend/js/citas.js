@@ -3,6 +3,13 @@
 const URL_CITAS_SW = '../../backend/endpoints/citas_sw.php';
 const URL_VEHICULOS_CITAS_SW = '../../backend/endpoints/vehiculos_sw.php';
 
+// Horario comercial del taller en intervalos de 30 minutos (hora fin exclusiva)
+const FRANJAS_HORARIAS_TALLER = [
+    { inicio: '09:00', fin: '14:00' },
+    { inicio: '16:00', fin: '20:00' }
+];
+const MARGEN_MINUTOS_CITA = 30;
+
 const cuerpoTablaCitas = document.getElementById('cuerpoTablaCitas');
 const contadorCitas = document.getElementById('contadorCitas');
 const formularioCita = document.getElementById('formularioCita');
@@ -24,6 +31,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         establecerFechaMinima();
         cargarVehiculosSelector();
 
+        const inputFecha = document.getElementById('fecha');
+        if (inputFecha) {
+            inputFecha.addEventListener('change', () => {
+                actualizarHorasDisponibles(inputFecha.value);
+            });
+        }
+
         formularioCita.addEventListener('submit', (event) => {
             event.preventDefault();
             registrarCita();
@@ -31,14 +45,116 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// Evita seleccionar fechas anteriores al momento actual en el selector
+// Devuelve la fecha local actual en formato YYYY-MM-DD
+function obtenerFechaHoyLocal() {
+    const ahora = new Date();
+    const anio = ahora.getFullYear();
+    const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+    const dia = String(ahora.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+// Evita seleccionar días anteriores al actual en el selector de fecha
 function establecerFechaMinima() {
-    const inputFecha = document.getElementById('fecha_hora');
+    const inputFecha = document.getElementById('fecha');
     if (!inputFecha) return;
 
+    inputFecha.min = obtenerFechaHoyLocal();
+}
+
+// Convierte una cadena 'HH:MM' a minutos totales desde las 00:00
+function horaAMinutos(horaStr) {
+    const [horas, minutos] = horaStr.split(':').map(Number);
+    return horas * 60 + minutos;
+}
+
+// Convierte minutos totales desde las 00:00 a formato 'HH:MM'
+function minutosAHora(totalMinutos) {
+    const horas = String(Math.floor(totalMinutos / 60)).padStart(2, '0');
+    const minutos = String(totalMinutos % 60).padStart(2, '0');
+    return `${horas}:${minutos}`;
+}
+
+// Genera todos los tramos de 30 minutos configurados en FRANJAS_HORARIAS_TALLER
+function generarTramosHorario() {
+    const tramos = [];
+
+    FRANJAS_HORARIAS_TALLER.forEach((franja) => {
+        const inicioMin = horaAMinutos(franja.inicio);
+        const finMin = horaAMinutos(franja.fin);
+
+        for (let m = inicioMin; m < finMin; m += MARGEN_MINUTOS_CITA) {
+            tramos.push(minutosAHora(m));
+        }
+    });
+
+    return tramos;
+}
+
+// Consulta en BD las citas del día seleccionado y bloquea los tramos sin margen de 30 min
+async function actualizarHorasDisponibles(fecha) {
+    const selectHora = document.getElementById('hora');
+    if (!selectHora) return;
+
+    if (!fecha) {
+        selectHora.innerHTML = '<option value="">Selecciona primero una fecha...</option>';
+        selectHora.disabled = true;
+        return;
+    }
+
+    selectHora.disabled = true;
+    selectHora.innerHTML = '<option value="">Consultando disponibilidad...</option>';
+
+    const respuesta = await peticionAPI(URL_CITAS_SW, {
+        accion: 'horas_ocupadas',
+        fecha: fecha
+    });
+
+    if (!respuesta || !respuesta.success) {
+        selectHora.innerHTML = '<option value="">Error al consultar horas disponibles</option>';
+        return;
+    }
+
+    const horasOcupadasMin = (respuesta.datos || []).map(horaAMinutos);
+    const tramos = generarTramosHorario();
+
+    const esHoy = fecha === obtenerFechaHoyLocal();
     const ahora = new Date();
-    ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
-    inputFecha.min = ahora.toISOString().slice(0, 16);
+    const minutosActuales = ahora.getHours() * 60 + ahora.getMinutes();
+
+    selectHora.innerHTML = '<option value="">Selecciona una hora...</option>';
+    let hayHuecosLibres = false;
+
+    tramos.forEach((tramo) => {
+        const minTramo = horaAMinutos(tramo);
+        const opcion = document.createElement('option');
+        opcion.value = tramo;
+
+        const ocupada = horasOcupadasMin.some(
+            (minOcupada) => Math.abs(minTramo - minOcupada) < MARGEN_MINUTOS_CITA
+        );
+        const pasada = esHoy && minTramo <= minutosActuales;
+
+        if (ocupada) {
+            opcion.disabled = true;
+            opcion.textContent = `${tramo} - Ocupada`;
+        } else if (pasada) {
+            opcion.disabled = true;
+            opcion.textContent = `${tramo} - No disponible`;
+        } else {
+            opcion.textContent = tramo;
+            hayHuecosLibres = true;
+        }
+
+        selectHora.appendChild(opcion);
+    });
+
+    if (!hayHuecosLibres) {
+        selectHora.innerHTML = '<option value="">No quedan horas disponibles para este día</option>';
+        selectHora.disabled = true;
+    } else {
+        selectHora.disabled = false;
+    }
 }
 
 // Solicita al backend las citas del cliente autenticado
@@ -118,16 +234,17 @@ async function cargarVehiculosSelector() {
 // Envía la nueva cita al backend y redirige al listado
 async function registrarCita() {
     const vehiculoId = document.getElementById('vehiculo_id').value;
-    const fechaHoraRaw = document.getElementById('fecha_hora').value;
+    const fecha = document.getElementById('fecha').value;
+    const hora = document.getElementById('hora').value;
     const motivo = document.getElementById('motivo').value.trim();
 
-    if (!vehiculoId || !fechaHoraRaw || !motivo) {
+    if (!vehiculoId || !fecha || !hora || !motivo) {
         alert('Por favor, completa todos los campos de la cita.');
         return;
     }
 
-    // Formatear YYYY-MM-DDTHH:MM a YYYY-MM-DD HH:MM:SS para MySQL
-    const fechaHoraSql = fechaHoraRaw.replace('T', ' ') + ':00';
+    // Formatear YYYY-MM-DD + HH:MM a YYYY-MM-DD HH:MM:SS para MySQL
+    const fechaHoraSql = `${fecha} ${hora}:00`;
 
     const respuesta = await peticionAPI(URL_CITAS_SW, {
         accion: 'registrar',
@@ -141,6 +258,8 @@ async function registrarCita() {
         window.location.href = 'citas.html';
     } else {
         alert(respuesta?.msg || 'No se pudo registrar la cita.');
+        // Refrescamos las horas por si otro usuario reservó ese hueco justo antes
+        actualizarHorasDisponibles(fecha);
     }
 }
 

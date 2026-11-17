@@ -2,12 +2,12 @@
 /**
  * Servicio Web de Gestión de Citas - Endpoint citas_sw.php
  * 
- * Atiende las peticiones asíncronas (AJAX / fetch) para listar, registrar y cancelar
- * citas. Verifica siempre el token en el servidor y comprueba la propiedad del vehículo
- * cuando el usuario tiene rol 'cliente'.
+ * Atiende las peticiones asíncronas (AJAX / fetch) para listar, consultar disponibilidad,
+ * registrar y cancelar citas. Verifica siempre el token en el servidor y comprueba la
+ * propiedad del vehículo cuando el usuario tiene rol 'cliente'.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.0
+ * @version 1.1
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -116,6 +116,36 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    case 'horas_ocupadas':
+        try {
+            $fecha = trim($datos['fecha'] ?? '');
+
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'Formato de fecha no válido (se esperaba YYYY-MM-DD).'
+                ];
+            } else {
+                $horasOcupadas = Cita::obtenerHorasOcupadasPorFecha($fecha);
+
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => true,
+                    'msg'     => 'Horas ocupadas obtenidas correctamente.',
+                    'datos'   => $horasOcupadas
+                ];
+            }
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => 'Error SQL al consultar disponibilidad: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
     case 'registrar':
         try {
             $vehiculoId = $datos['vehiculo_id'] ?? null;
@@ -126,32 +156,61 @@ switch ($accion) {
                 $arraySalida = [
                     'logged'  => true,
                     'success' => false,
-                    'msg'     => 'Todos los campos (vehículo, fecha/hora y motivo) son obligatorios.'
+                    'msg'     => 'Todos los campos (vehículo, fecha, hora y motivo) son obligatorios.'
                 ];
             } else {
-                $vehiculo = Vehiculo::obtenerVehiculoById($vehiculoId);
+                $dt = DateTime::createFromFormat('Y-m-d H:i:s', $fechaHora);
+                $fechaValida = $dt && $dt->format('Y-m-d H:i:s') === $fechaHora;
 
-                if (!$vehiculo) {
+                if (!$fechaValida) {
                     $arraySalida = [
                         'logged'  => true,
                         'success' => false,
-                        'msg'     => 'El vehículo seleccionado no existe.'
+                        'msg'     => 'El formato de fecha y hora no es válido.'
                     ];
-                } else if ($usuario->getRol() === 'cliente' && $vehiculo->getClienteId() != $cliente->getClienteId()) {
+                } else if (!in_array((int)$dt->format('i'), [0, 30], true) || (int)$dt->format('s') !== 0) {
                     $arraySalida = [
                         'logged'  => true,
                         'success' => false,
-                        'msg'     => 'No tienes permiso para pedir cita con un vehículo que no es tuyo.'
+                        'msg'     => 'Las citas solo pueden reservarse en intervalos de 30 minutos (:00 o :30).'
+                    ];
+                } else if ($dt <= new DateTime()) {
+                    $arraySalida = [
+                        'logged'  => true,
+                        'success' => false,
+                        'msg'     => 'No puedes reservar una cita en una fecha u hora pasada.'
                     ];
                 } else {
-                    $nuevaCita = new Cita(null, $vehiculoId, null, $fechaHora, $motivo, 0.00, 'pendiente');
-                    $nuevaCita->insertarCita();
+                    $vehiculo = Vehiculo::obtenerVehiculoById($vehiculoId);
 
-                    $arraySalida = [
-                        'logged'  => true,
-                        'success' => true,
-                        'msg'     => 'Cita registrada correctamente.'
-                    ];
+                    if (!$vehiculo) {
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => false,
+                            'msg'     => 'El vehículo seleccionado no existe.'
+                        ];
+                    } else if ($usuario->getRol() === 'cliente' && $vehiculo->getClienteId() != $cliente->getClienteId()) {
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => false,
+                            'msg'     => 'No tienes permiso para pedir cita con un vehículo que no es tuyo.'
+                        ];
+                    } else if (Cita::existeSolapamiento($fechaHora, 30)) {
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => false,
+                            'msg'     => 'Ya existe una cita reservada en esa hora (margen mínimo de 30 minutos). Selecciona otra franja.'
+                        ];
+                    } else {
+                        $nuevaCita = new Cita(null, $vehiculoId, null, $fechaHora, $motivo, 0.00, 'pendiente');
+                        $nuevaCita->insertarCita();
+
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => true,
+                            'msg'     => 'Cita registrada correctamente.'
+                        ];
+                    }
                 }
             }
         } catch (PDOException $e) {

@@ -5,7 +5,7 @@
  * Administra las solicitudes de cita previa y las intervenciones en el taller.
  *
  * @author Javier Ferrández Quesada
- * @version 1.2
+ * @version 1.3
  */
 
 require_once '../config/Conexion.php';
@@ -122,6 +122,50 @@ class Cita {
         }
 
         return $citas;
+    }
+
+    /**
+     * Comprueba si existe alguna cita activa (no cancelada) dentro del margen
+     * de minutos indicado respecto a la fecha y hora solicitadas.
+     *
+     * @param string $fechaHora Fecha y hora en formato 'YYYY-MM-DD HH:MM:SS'.
+     * @param int $margenMinutos Margen mínimo de separación en minutos (por defecto 30).
+     * @return bool True si hay conflicto de horario, false si el hueco está libre.
+     */
+    public static function existeSolapamiento($fechaHora, $margenMinutos = 30) {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "SELECT COUNT(*) 
+                FROM citas 
+                WHERE estado <> 'cancelada' 
+                  AND ABS(TIMESTAMPDIFF(MINUTE, fecha_hora, :fecha_hora)) < :margen";
+
+        $stmt = $conexion->prepare($sql);
+        $stmt->bindValue(':fecha_hora', $fechaHora, PDO::PARAM_STR);
+        $stmt->bindValue(':margen', (int)$margenMinutos, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Devuelve las horas ('HH:MM') de las citas activas (no canceladas)
+     * registradas en una fecha concreta.
+     *
+     * @param string $fecha Fecha en formato 'YYYY-MM-DD'.
+     * @return string[] Listado de horas ocupadas en formato 'HH:MM'.
+     */
+    public static function obtenerHorasOcupadasPorFecha($fecha) {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "SELECT DATE_FORMAT(fecha_hora, '%H:%i') AS hora 
+                FROM citas 
+                WHERE DATE(fecha_hora) = :fecha 
+                  AND estado <> 'cancelada' 
+                ORDER BY fecha_hora ASC";
+
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':fecha' => $fecha]);
+
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
