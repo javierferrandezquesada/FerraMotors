@@ -3,11 +3,11 @@
  * Servicio Web de Gestión de Citas - Endpoint citas_sw.php
  * 
  * Atiende las peticiones asíncronas (AJAX / fetch) para listar, consultar disponibilidad,
- * registrar y cancelar citas. Verifica siempre el token en el servidor y comprueba la
- * propiedad del vehículo cuando el usuario tiene rol 'cliente'.
+ * registrar, gestionar desde oficina y cancelar citas. Verifica siempre el token en el
+ * servidor y controla los permisos según el rol del usuario autenticado.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.1
+ * @version 1.2
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -15,6 +15,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../config/Conexion.php';
 require_once '../models/Usuario.php';
 require_once '../models/Cliente.php';
+require_once '../models/Mecanico.php';
 require_once '../models/Vehiculo.php';
 require_once '../models/Cita.php';
 
@@ -84,19 +85,54 @@ switch ($accion) {
                 ];
             }
 
+            // Mapear propietarios (nombre y DNI del cliente asociado a cada vehículo)
+            $conexion = Conexion::getInstancia()->getConexion();
+            $sqlClientes = "SELECT v.id AS vehiculo_id, u.nombre AS cliente_nombre, u.telefono AS cliente_telefono, cl.dni AS cliente_dni
+                            FROM vehiculos v
+                            INNER JOIN clientes cl ON v.cliente_id = cl.id
+                            INNER JOIN usuarios u ON cl.usuario_id = u.id";
+            $stmtClientes = $conexion->prepare($sqlClientes);
+            $stmtClientes->execute();
+            $mapaClientes = [];
+            while ($filaCl = $stmtClientes->fetch(PDO::FETCH_OBJ)) {
+                $mapaClientes[$filaCl->vehiculo_id] = [
+                    'nombre'   => $filaCl->cliente_nombre,
+                    'telefono' => $filaCl->cliente_telefono,
+                    'dni'      => $filaCl->cliente_dni
+                ];
+            }
+
+            // Mapear mecánicos para mostrar el responsable asignado
+            $listaMecanicos = Mecanico::obtenerMecanicos();
+            $mapaMecanicos = [];
+            foreach ($listaMecanicos as $m) {
+                $mapaMecanicos[$m->getId()] = [
+                    'nombre'       => $m->getNombre(),
+                    'especialidad' => $m->getEspecialidad()
+                ];
+            }
+
             $citasSalida = [];
             foreach ($listaCitas as $c) {
                 $vehiculoInfo = $mapaVehiculos[$c->getVehiculoId()] ?? null;
+                $clienteInfo  = $mapaClientes[$c->getVehiculoId()] ?? null;
+                $mecanicoInfo = $c->getMecanicoId() ? ($mapaMecanicos[$c->getMecanicoId()] ?? null) : null;
+
                 $citasSalida[] = [
-                    'id'            => $c->getId(),
-                    'vehiculo_id'   => $c->getVehiculoId(),
-                    'matricula'     => $vehiculoInfo ? $vehiculoInfo['matricula'] : 'N/D',
-                    'vehiculo'      => $vehiculoInfo ? ($vehiculoInfo['marca'] . ' ' . $vehiculoInfo['modelo']) : 'Vehículo',
-                    'mecanico_id'   => $c->getMecanicoId(),
-                    'fecha_hora'    => $c->getFechaHora(),
-                    'motivo'        => $c->getMotivo(),
-                    'horas_trabajo' => $c->getHorasTrabajo(),
-                    'estado'        => $c->getEstado()
+                    'id'                    => $c->getId(),
+                    'vehiculo_id'           => $c->getVehiculoId(),
+                    'matricula'             => $vehiculoInfo ? $vehiculoInfo['matricula'] : 'N/D',
+                    'vehiculo'              => $vehiculoInfo ? ($vehiculoInfo['marca'] . ' ' . $vehiculoInfo['modelo']) : 'Vehículo',
+                    'cliente_nombre'        => $clienteInfo ? $clienteInfo['nombre'] : 'N/D',
+                    'cliente_telefono'      => $clienteInfo ? $clienteInfo['telefono'] : '-',
+                    'cliente_dni'           => $clienteInfo ? $clienteInfo['dni'] : '-',
+                    'mecanico_id'           => $c->getMecanicoId(),
+                    'mecanico_nombre'       => $mecanicoInfo ? $mecanicoInfo['nombre'] : null,
+                    'mecanico_especialidad' => $mecanicoInfo ? $mecanicoInfo['especialidad'] : null,
+                    'fecha_hora'            => $c->getFechaHora(),
+                    'motivo'                => $c->getMotivo(),
+                    'horas_trabajo'         => $c->getHorasTrabajo(),
+                    'estado'                => $c->getEstado()
                 ];
             }
 
@@ -116,9 +152,49 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    case 'listar_mecanicos':
+        try {
+            if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'No tienes permiso para consultar el listado de mecánicos.'
+                ];
+            } else {
+                $listaMecanicos = Mecanico::obtenerMecanicos();
+                $mecanicosSalida = [];
+
+                foreach ($listaMecanicos as $m) {
+                    $mecanicosSalida[] = [
+                        'id'           => $m->getId(),
+                        'usuario_id'   => $m->getUsuarioId(),
+                        'nombre'       => $m->getNombre(),
+                        'especialidad' => $m->getEspecialidad(),
+                        'telefono'     => $m->getTelefono()
+                    ];
+                }
+
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => true,
+                    'msg'     => 'Listado de mecánicos obtenido correctamente.',
+                    'datos'   => $mecanicosSalida
+                ];
+            }
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => 'Error SQL al listar mecánicos: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
     case 'horas_ocupadas':
         try {
-            $fecha = trim($datos['fecha'] ?? '');
+            $fecha     = trim($datos['fecha'] ?? '');
+            $excluirId = !empty($datos['excluir_id']) ? (int)$datos['excluir_id'] : null;
 
             if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
                 $arraySalida = [
@@ -127,7 +203,7 @@ switch ($accion) {
                     'msg'     => 'Formato de fecha no válido (se esperaba YYYY-MM-DD).'
                 ];
             } else {
-                $horasOcupadas = Cita::obtenerHorasOcupadasPorFecha($fecha);
+                $horasOcupadas = Cita::obtenerHorasOcupadasPorFecha($fecha, $excluirId);
 
                 $arraySalida = [
                     'logged'  => true,
@@ -218,6 +294,99 @@ switch ($accion) {
                 'logged'  => true,
                 'success' => false,
                 'msg'     => 'Error SQL al registrar la cita: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
+    case 'gestionar':
+        try {
+            if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'No tienes permiso para gestionar citas del taller.'
+                ];
+            } else {
+                $idCita     = $datos['id'] ?? null;
+                $estado     = trim($datos['estado'] ?? '');
+                $mecanicoId = !empty($datos['mecanico_id']) ? (int)$datos['mecanico_id'] : null;
+                $fechaHora  = trim($datos['fecha_hora'] ?? '');
+
+                $estadosPermitidos = ['pendiente', 'en_proceso', 'completada', 'cancelada'];
+
+                if (empty($idCita) || !in_array($estado, $estadosPermitidos, true)) {
+                    $arraySalida = [
+                        'logged'  => true,
+                        'success' => false,
+                        'msg'     => 'Debes indicar una cita y un estado válido.'
+                    ];
+                } else {
+                    $citas = Cita::obtenerCitas(['id' => $idCita]);
+
+                    if (empty($citas)) {
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => false,
+                            'msg'     => 'La cita indicada no existe.'
+                        ];
+                    } else {
+                        $cita = $citas[0];
+                        $fechaDefinitiva = !empty($fechaHora) ? $fechaHora : $cita->getFechaHora();
+
+                        $dt = DateTime::createFromFormat('Y-m-d H:i:s', $fechaDefinitiva);
+                        $fechaValida = $dt && $dt->format('Y-m-d H:i:s') === $fechaDefinitiva;
+
+                        if (!$fechaValida) {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'El formato de la fecha y hora definitiva no es válido.'
+                            ];
+                        } else if (!in_array((int)$dt->format('i'), [0, 30], true) || (int)$dt->format('s') !== 0) {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'La hora definitiva debe ajustarse a intervalos de 30 minutos (:00 o :30).'
+                            ];
+                        } else if ($estado !== 'cancelada' && Cita::existeSolapamiento($fechaDefinitiva, 30, $cita->getId())) {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'Existe otra cita activa en esa franja horaria (margen mínimo de 30 minutos).'
+                            ];
+                        } else if ($estado === 'en_proceso' && empty($mecanicoId)) {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'Debes asignar un mecánico responsable antes de pasar la cita a "En Proceso".'
+                            ];
+                        } else if (!empty($mecanicoId) && Mecanico::getMecanicoById($mecanicoId) === null) {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'El mecánico seleccionado no existe.'
+                            ];
+                        } else {
+                            $cita->setEstado($estado);
+                            $cita->setMecanicoId($mecanicoId);
+                            $cita->setFechaHora($fechaDefinitiva);
+                            $cita->modificarCita();
+
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => true,
+                                'msg'     => 'Cita actualizada correctamente.'
+                            ];
+                        }
+                    }
+                }
+            }
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => 'Error SQL al gestionar la cita: ' . $e->getMessage()
             ];
         }
         echo json_encode($arraySalida);

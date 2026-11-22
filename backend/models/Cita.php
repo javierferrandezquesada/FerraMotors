@@ -5,7 +5,7 @@
  * Administra las solicitudes de cita previa y las intervenciones en el taller.
  *
  * @author Javier Ferrández Quesada
- * @version 1.3
+ * @version 1.4
  */
 
 require_once '../config/Conexion.php';
@@ -19,6 +19,18 @@ class Cita {
     private $horas_trabajo;
     private $estado;
 
+    /**
+     * Constructor de la clase Cita.
+     * Permite la instanciación flexible con parámetros opcionales.
+     *
+     * @param int|null $id ID de la cita
+     * @param int|null $vehiculo_id ID del vehículo asociado
+     * @param int|null $mecanico_id ID del mecánico asignado
+     * @param string|null $fecha_hora Fecha y hora de la cita
+     * @param string|null $motivo Motivo de la intervención
+     * @param float|null $horas_trabajo Horas de trabajo dedicadas
+     * @param string|null $estado Estado de la cita ('pendiente', 'en_proceso', 'completada', 'cancelada')
+     */
     public function __construct($id = null, $vehiculo_id = null, $mecanico_id = null, $fecha_hora = null, $motivo = null, $horas_trabajo = 0.00, $estado = 'pendiente') {
         $this->id = $id;
         $this->vehiculo_id = $vehiculo_id;
@@ -29,36 +41,115 @@ class Cita {
         $this->estado = $estado;
     }
 
-    // Getters estrictamente necesarios
+    /**
+     * Obtiene el ID de la cita.
+     *
+     * @return int|null ID de la cita.
+     */
     public function getId() {
         return $this->id;
     }
 
+    /**
+     * Obtiene el ID del vehículo asociado.
+     *
+     * @return int|null ID del vehículo.
+     */
     public function getVehiculoId() {
         return $this->vehiculo_id;
     }
 
+    /**
+     * Obtiene el ID del mecánico asignado.
+     *
+     * @return int|null ID del mecánico.
+     */
     public function getMecanicoId() {
         return $this->mecanico_id;
     }
 
+    /**
+     * Obtiene la fecha y hora de la cita.
+     *
+     * @return string|null Fecha y hora en formato SQL.
+     */
     public function getFechaHora() {
         return $this->fecha_hora;
     }
 
+    /**
+     * Obtiene el motivo de la cita.
+     *
+     * @return string|null Motivo de la intervención.
+     */
     public function getMotivo() {
         return $this->motivo;
     }
 
+    /**
+     * Obtiene las horas de trabajo imputadas.
+     *
+     * @return float Horas de trabajo.
+     */
     public function getHorasTrabajo() {
         return $this->horas_trabajo;
     }
 
+    /**
+     * Obtiene el estado actual de la cita.
+     *
+     * @return string|null Estado de la cita.
+     */
     public function getEstado() {
         return $this->estado;
     }
 
-    // Setter necesario para actualizar el estado (ej. cancelación por el cliente)
+    /**
+     * Asigna un mecánico responsable a la cita.
+     *
+     * @param int|null $mecanico_id ID del mecánico o null para desasignar.
+     * @return void
+     */
+    public function setMecanicoId($mecanico_id) {
+        $this->mecanico_id = $mecanico_id;
+    }
+
+    /**
+     * Actualiza la fecha y hora programada de la cita.
+     *
+     * @param string $fecha_hora Fecha y hora en formato 'YYYY-MM-DD HH:MM:SS'.
+     * @return void
+     */
+    public function setFechaHora($fecha_hora) {
+        $this->fecha_hora = $fecha_hora;
+    }
+
+    /**
+     * Actualiza el motivo de la intervención.
+     *
+     * @param string $motivo Descripción del motivo.
+     * @return void
+     */
+    public function setMotivo($motivo) {
+        $this->motivo = $motivo;
+    }
+
+    /**
+     * Actualiza las horas de trabajo dedicadas a la intervención.
+     *
+     * @param float $horas_trabajo Total de horas trabajadas.
+     * @return void
+     */
+    public function setHorasTrabajo($horas_trabajo) {
+        $this->horas_trabajo = $horas_trabajo;
+    }
+
+    /**
+     * Actualiza el estado de la cita.
+     *
+     * @param string $estado Nuevo estado ('pendiente', 'en_proceso', 'completada', 'cancelada').
+     * @return void
+     */
     public function setEstado($estado) {
         $this->estado = $estado;
     }
@@ -68,6 +159,7 @@ class Cita {
      *
      * @param array $filtros Filtros opcionales ('id', 'cliente_id', 'vehiculo_id', 'mecanico_id', 'estado').
      * @return Cita[] Listado de objetos Cita.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerCitas($filtros = []) {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -130,18 +222,29 @@ class Cita {
      *
      * @param string $fechaHora Fecha y hora en formato 'YYYY-MM-DD HH:MM:SS'.
      * @param int $margenMinutos Margen mínimo de separación en minutos (por defecto 30).
+     * @param int|null $excluirId ID de cita a excluir de la comprobación (útil al editar).
      * @return bool True si hay conflicto de horario, false si el hueco está libre.
+     * @throws PDOException Si falla la consulta SQL.
      */
-    public static function existeSolapamiento($fechaHora, $margenMinutos = 30) {
+    public static function existeSolapamiento($fechaHora, $margenMinutos = 30, $excluirId = null) {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "SELECT COUNT(*) 
                 FROM citas 
                 WHERE estado <> 'cancelada' 
                   AND ABS(TIMESTAMPDIFF(MINUTE, fecha_hora, :fecha_hora)) < :margen";
 
+        if (!empty($excluirId)) {
+            $sql .= " AND id <> :excluir_id";
+        }
+
         $stmt = $conexion->prepare($sql);
         $stmt->bindValue(':fecha_hora', $fechaHora, PDO::PARAM_STR);
         $stmt->bindValue(':margen', (int)$margenMinutos, PDO::PARAM_INT);
+
+        if (!empty($excluirId)) {
+            $stmt->bindValue(':excluir_id', (int)$excluirId, PDO::PARAM_INT);
+        }
+
         $stmt->execute();
 
         return (int)$stmt->fetchColumn() > 0;
@@ -152,18 +255,28 @@ class Cita {
      * registradas en una fecha concreta.
      *
      * @param string $fecha Fecha en formato 'YYYY-MM-DD'.
+     * @param int|null $excluirId ID de cita a excluir (útil al reprogramar una cita existente).
      * @return string[] Listado de horas ocupadas en formato 'HH:MM'.
+     * @throws PDOException Si falla la consulta SQL.
      */
-    public static function obtenerHorasOcupadasPorFecha($fecha) {
+    public static function obtenerHorasOcupadasPorFecha($fecha, $excluirId = null) {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "SELECT DATE_FORMAT(fecha_hora, '%H:%i') AS hora 
                 FROM citas 
                 WHERE DATE(fecha_hora) = :fecha 
-                  AND estado <> 'cancelada' 
-                ORDER BY fecha_hora ASC";
+                  AND estado <> 'cancelada'";
+
+        $parametros = [':fecha' => $fecha];
+
+        if (!empty($excluirId)) {
+            $sql .= " AND id <> :excluir_id";
+            $parametros[':excluir_id'] = (int)$excluirId;
+        }
+
+        $sql .= " ORDER BY fecha_hora ASC";
 
         $stmt = $conexion->prepare($sql);
-        $stmt->execute([':fecha' => $fecha]);
+        $stmt->execute($parametros);
 
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
@@ -172,6 +285,7 @@ class Cita {
      * Inserta una nueva cita en la base de datos.
      *
      * @return bool True si la inserción fue exitosa.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function insertarCita() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -193,6 +307,7 @@ class Cita {
      * Actualiza los datos de una cita existente.
      *
      * @return bool True si la modificación fue exitosa.
+     * @throws PDOException Si ocurre un error en la base de datos.
      */
     public function modificarCita() {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -222,6 +337,7 @@ class Cita {
      *
      * @param int $id ID de la cita a eliminar.
      * @return bool True si se eliminó correctamente.
+     * @throws PDOException Si falla la ejecución de la sentencia.
      */
     public static function borrarCitaByPk($id) {
         $conexion = Conexion::getInstancia()->getConexion();

@@ -12,6 +12,22 @@ if (formularioLogin) {
     });
 }
 
+// Devuelve la vista inicial correspondiente al rol del usuario autenticado
+function obtenerRutaPorRol(rol) {
+    switch (rol) {
+        case 'cliente':
+            return 'panelCliente.html';
+        case 'oficina':
+            return 'panelOficina.html';
+        case 'mecanico':
+            return 'panelMecanico.html';
+        case 'administrador':
+            return 'panelAdmin.html';
+        default:
+            return 'panelCliente.html';
+    }
+}
+
 // Envía las credenciales al backend y guarda el token si son válidas
 function hacerLogin() {
     const datosLogin = {
@@ -32,7 +48,7 @@ function hacerLogin() {
         if (resultado.success) {
             // Guardar solo el token; el resto de datos se validan en cada vista con auth.js
             localStorage.setItem('auth_token', resultado.datos.token);
-            window.location.href = 'panelCliente.html';
+            window.location.href = obtenerRutaPorRol(resultado.datos.rol);
         } else {
             alert(resultado.msg);
         }
