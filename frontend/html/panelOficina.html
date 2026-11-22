@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FerraMotors - Panel de Oficina</title>
-    <link rel="stylesheet" href="../css/estilos.css">
+    <link rel="stylesheet" href="../css/estilos.css?v=2">
 </head>
 <body class="cuerpoPanel">
 
@@ -34,23 +34,27 @@
     <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
 
-        <!-- RESUMEN DE ESTADOS -->
+        <!-- TARJETAS DE RESUMEN DE CITAS -->
         <section class="gridResumenPanel">
-            <article class="tarjetaResumen">
+            <article class="tarjetaResumen resumenPendiente">
                 <span class="etiquetaResumen">Pendientes de Validar</span>
                 <strong class="valorResumen" id="resumenPendientes">0</strong>
+                <span class="subtituloResumen">Solicitudes sin confirmar</span>
             </article>
-            <article class="tarjetaResumen">
-                <span class="etiquetaResumen">En Proceso (Asignadas)</span>
+            <article class="tarjetaResumen resumenProceso">
+                <span class="etiquetaResumen">En Proceso</span>
                 <strong class="valorResumen" id="resumenEnProceso">0</strong>
+                <span class="subtituloResumen">Asignadas a mecánico</span>
             </article>
-            <article class="tarjetaResumen">
+            <article class="tarjetaResumen resumenCompletada">
                 <span class="etiquetaResumen">Completadas</span>
                 <strong class="valorResumen" id="resumenCompletadas">0</strong>
+                <span class="subtituloResumen">Reparaciones finalizadas</span>
             </article>
             <article class="tarjetaResumen">
                 <span class="etiquetaResumen">Total Solicitudes</span>
                 <strong class="valorResumen" id="resumenTotal">0</strong>
+                <span class="subtituloResumen">Citas en la vista actual</span>
             </article>
         </section>
 

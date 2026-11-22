@@ -150,9 +150,18 @@ async function abrirGestionCita(idCita) {
     document.getElementById('gestion_mecanico_id').value = cita.mecanico_id || '';
 
     document.getElementById('detalleCitaSeleccionada').innerHTML = `
-        <span><strong>Cliente:</strong> ${cita.cliente_nombre} (${cita.cliente_dni})</span>
-        <span><strong>Vehículo:</strong> ${cita.vehiculo} (${cita.matricula})</span>
-        <span><strong>Motivo:</strong> ${cita.motivo}</span>
+        <div class="itemDetalleCita">
+            <span class="etiquetaDetalleCita">Cliente</span>
+            <strong>${cita.cliente_nombre} (${cita.cliente_dni})</strong>
+        </div>
+        <div class="itemDetalleCita">
+            <span class="etiquetaDetalleCita">Vehículo</span>
+            <strong>${cita.vehiculo} (${cita.matricula})</strong>
+        </div>
+        <div class="itemDetalleCita">
+            <span class="etiquetaDetalleCita">Motivo de la solicitud</span>
+            <strong>${cita.motivo}</strong>
+        </div>
     `;
 
     const [fechaActual, horaCompleta] = cita.fecha_hora.split(' ');

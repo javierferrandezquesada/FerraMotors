@@ -718,3 +718,126 @@ input:-webkit-autofill:active {
     color: #FF4D4D;
     border: 1px solid #FF4D4D;
 }
+/* ==========================================================================
+   5. COMPONENTES DE GESTIÓN (OFICINA / MECÁNICO / FACTURACIÓN)
+   ========================================================================== */
+.oculto {
+    display: none !important;
+}
+
+.gridResumenPanel {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+.tarjetaResumen {
+    background-color: var(--card-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--accent-red);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.tarjetaResumen.resumenPendiente {
+    border-top-color: #17A2B8;
+}
+
+.tarjetaResumen.resumenProceso {
+    border-top-color: #FFC107;
+}
+
+.tarjetaResumen.resumenCompletada {
+    border-top-color: #28A745;
+}
+
+.etiquetaResumen {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+}
+
+.valorResumen {
+    font-size: 1.75rem;
+    color: var(--text-light);
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.subtituloResumen {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.selectorFiltroPanel {
+    padding: 0.45rem 0.85rem;
+    background-color: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-light);
+    font-size: 0.85rem;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.selectorFiltroPanel:focus {
+    border-color: var(--accent-red);
+}
+
+.infoDetalleCita {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+    margin-bottom: 1.15rem;
+}
+
+.itemDetalleCita {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--accent-red);
+    border-radius: 6px;
+    padding: 0.65rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.88rem;
+    color: var(--text-light);
+}
+
+.etiquetaDetalleCita {
+    font-size: 0.72rem;
+    color: var(--accent-red);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.accionesFormularioPanel {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.25rem;
+}
+
+.accionesFormularioPanel .botonPrincipal {
+    width: auto;
+    padding: 0.65rem 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .gridResumenPanel {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .infoDetalleCita {
+        grid-template-columns: 1fr;
+    }
+}
