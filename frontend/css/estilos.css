@@ -841,3 +841,7 @@ input:-webkit-autofill:active {
         grid-template-columns: 1fr;
     }
 }
+
+.itemDetalleCita.anchoCompleto {
+    grid-column: 1 / -1;
+}

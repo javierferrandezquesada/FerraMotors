@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Hoja de Trabajo del Mecánico</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=2">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelMecanico.html" class="itemNavegacion activo">Hoja de Trabajo</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario" id="especialidadMecanico">Mecánico</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+
+        <!-- TARJETAS DE RESUMEN DE TRABAJO -->
+        <section class="gridResumenPanel">
+            <article class="tarjetaResumen resumenProceso">
+                <span class="etiquetaResumen">En Proceso</span>
+                <strong class="valorResumen" id="resumenMecanicoProceso">0</strong>
+                <span class="subtituloResumen">Reparaciones activas</span>
+            </article>
+            <article class="tarjetaResumen resumenCompletada">
+                <span class="etiquetaResumen">Completadas</span>
+                <strong class="valorResumen" id="resumenMecanicoCompletadas">0</strong>
+                <span class="subtituloResumen">Intervenciones finalizadas</span>
+            </article>
+            <article class="tarjetaResumen">
+                <span class="etiquetaResumen">Horas Imputadas</span>
+                <strong class="valorResumen" id="resumenMecanicoHoras">0.00 h</strong>
+                <span class="subtituloResumen">Total acumulado en hoja</span>
+            </article>
+            <article class="tarjetaResumen resumenPendiente">
+                <span class="etiquetaResumen">Total Asignadas</span>
+                <strong class="valorResumen" id="resumenMecanicoTotal">0</strong>
+                <span class="subtituloResumen">Órdenes en tu historial</span>
+            </article>
+        </section>
+
+        <!-- FICHA DE DETALLE DE LA INTERVENCIÓN SELECCIONADA -->
+        <section class="tarjetaPanel oculto" id="seccionDetalleIntervencion">
+            <div class="cabeceraTarjeta">
+                <h3>Orden de Trabajo #<span id="detalleOrdenId">-</span></h3>
+                <div class="accionesCabeceraTarjeta">
+                    <button type="button" class="botonSecundario" id="botonCerrarDetalle">Cerrar Ficha</button>
+                </div>
+            </div>
+
+            <div class="infoDetalleCita" id="gridFichaVehiculoAveria"></div>
+
+            <form id="formularioEstadoMecanico" class="formularioPanel">
+                <input type="hidden" id="intervencion_id">
+
+                <div class="filaFormulario">
+                    <div class="grupoFormulario">
+                        <label for="mecanico_estado">Estado de la Reparación</label>
+                        <select id="mecanico_estado" required>
+                            <option value="en_proceso">En Proceso (En taller)</option>
+                            <option value="completada">Completada (Lista para facturar)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="accionesFormularioPanel">
+                    <button type="submit" class="botonPrincipal">Actualizar Estado</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- LISTADO DE INTERVENCIONES ASIGNADAS -->
+        <section class="tarjetaPanel">
+            <div class="cabeceraTarjeta">
+                <h3>Mis Intervenciones Asignadas (<span id="contadorIntervenciones">0</span>)</h3>
+                <div class="accionesCabeceraTarjeta">
+                    <select id="filtroEstadoMecanico" class="selectorFiltroPanel" title="Filtrar por estado">
+                        <option value="">Todas las asignadas</option>
+                        <option value="en_proceso">En Proceso</option>
+                        <option value="completada">Completadas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tablaContenedor">
+                <table class="tablaPanel">
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Vehículo</th>
+                            <th>Matrícula</th>
+                            <th>Cliente</th>
+                            <th>Avería / Motivo</th>
+                            <th>Horas</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaMecanico">
+                        <tr>
+                            <td colspan="8">Cargando hoja de trabajo...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/panelMecanico.js"></script>
+</body>
+</html>

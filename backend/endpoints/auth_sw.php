@@ -4,10 +4,10 @@
  * 
  * Atiende las peticiones asíncronas (AJAX / fetch) enviadas desde el frontend
  * para el inicio de sesión, registro de clientes, cierre de sesión y validación
- * de tokens trabajando con instancias de Usuario y Cliente.
+ * de tokens trabajando con instancias de Usuario, Cliente y Mecanico.
  * 
  * @author Javier Ferrández Quesada
- * @version 2.0
+ * @version 2.1
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -15,6 +15,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once '../config/Conexion.php';
 require_once '../models/Usuario.php';
 require_once '../models/Cliente.php';
+require_once '../models/Mecanico.php';
 
 $contenido = file_get_contents('php://input');
 $datos = json_decode($contenido, true) ?: $_REQUEST;
@@ -154,12 +155,20 @@ switch ($accion) {
             } else {
                 $dni = null;
                 $clienteId = null;
+                $mecanicoId = null;
+                $especialidad = null;
 
                 if ($usuario->getRol() === 'cliente') {
                     $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
                     if ($cliente) {
                         $dni = $cliente->getDni();
                         $clienteId = $cliente->getClienteId();
+                    }
+                } else if ($usuario->getRol() === 'mecanico') {
+                    $mecanico = Mecanico::getMecanicoByUsuarioId($usuario->getId());
+                    if ($mecanico) {
+                        $mecanicoId = $mecanico->getId();
+                        $especialidad = $mecanico->getEspecialidad();
                     }
                 }
 
@@ -168,13 +177,15 @@ switch ($accion) {
                     'success' => true,
                     'msg'     => 'Sesión válida.',
                     'datos'   => [
-                        'id'         => $usuario->getId(),
-                        'cliente_id' => $clienteId,
-                        'nombre'     => $usuario->getNombre(),
-                        'email'      => $usuario->getEmail(),
-                        'telefono'   => $usuario->getTelefono(),
-                        'rol'        => $usuario->getRol(),
-                        'dni'        => $dni
+                        'id'           => $usuario->getId(),
+                        'cliente_id'   => $clienteId,
+                        'mecanico_id'  => $mecanicoId,
+                        'especialidad' => $especialidad,
+                        'nombre'       => $usuario->getNombre(),
+                        'email'        => $usuario->getEmail(),
+                        'telefono'     => $usuario->getTelefono(),
+                        'rol'          => $usuario->getRol(),
+                        'dni'          => $dni
                     ]
                 ];
             }

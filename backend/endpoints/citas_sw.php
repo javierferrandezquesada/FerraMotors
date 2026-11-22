@@ -3,11 +3,11 @@
  * Servicio Web de Gestión de Citas - Endpoint citas_sw.php
  * 
  * Atiende las peticiones asíncronas (AJAX / fetch) para listar, consultar disponibilidad,
- * registrar, gestionar desde oficina y cancelar citas. Verifica siempre el token en el
- * servidor y controla los permisos según el rol del usuario autenticado.
+ * registrar, gestionar desde oficina, actualizar hoja de trabajo del mecánico y cancelar citas.
+ * Verifica siempre el token en el servidor y controla los permisos según el rol.
  * 
  * @author Javier Ferrández Quesada
- * @version 1.2
+ * @version 1.3
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -37,8 +37,10 @@ if (!$usuario) {
     exit;
 }
 
-// 2. Si es cliente, obtenemos su perfil real en el servidor
+// 2. Obtener perfil específico según el rol en el servidor
 $cliente = null;
+$mecanico = null;
+
 if ($usuario->getRol() === 'cliente') {
     $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
     if (!$cliente) {
@@ -46,6 +48,16 @@ if ($usuario->getRol() === 'cliente') {
             'logged'  => true,
             'success' => false,
             'msg'     => 'No se encontró el perfil de cliente asociado a este usuario.'
+        ]);
+        exit;
+    }
+} else if ($usuario->getRol() === 'mecanico') {
+    $mecanico = Mecanico::getMecanicoByUsuarioId($usuario->getId());
+    if (!$mecanico) {
+        echo json_encode([
+            'logged'  => true,
+            'success' => false,
+            'msg'     => 'No se encontró el perfil de mecánico asociado a este usuario.'
         ]);
         exit;
     }
@@ -59,9 +71,11 @@ switch ($accion) {
         try {
             $filtros = [];
 
-            // Forzamos en el backend que un cliente solo vea las citas de sus vehículos
+            // Forzamos en el backend el aislamiento de datos por rol
             if ($usuario->getRol() === 'cliente') {
                 $filtros['cliente_id'] = $cliente->getClienteId();
+            } else if ($usuario->getRol() === 'mecanico') {
+                $filtros['mecanico_id'] = $mecanico->getId();
             }
 
             if (!empty($datos['estado'])) {
@@ -70,7 +84,7 @@ switch ($accion) {
 
             $listaCitas = Cita::obtenerCitas($filtros);
 
-            // Mapear los vehículos para mostrar matrícula y modelo junto a cada cita
+            // Mapear los vehículos para mostrar matrícula, modelo, año y tipo
             $filtrosVehiculos = ($usuario->getRol() === 'cliente')
                 ? ['cliente_id' => $cliente->getClienteId()]
                 : [];
@@ -81,11 +95,13 @@ switch ($accion) {
                 $mapaVehiculos[$v->getId()] = [
                     'matricula' => $v->getMatricula(),
                     'marca'     => $v->getMarca(),
-                    'modelo'    => $v->getModelo()
+                    'modelo'    => $v->getModelo(),
+                    'anio'      => $v->getAnio(),
+                    'tipo'      => $v->getTipo()
                 ];
             }
 
-            // Mapear propietarios (nombre y DNI del cliente asociado a cada vehículo)
+            // Mapear propietarios (nombre, teléfono y DNI del cliente asociado a cada vehículo)
             $conexion = Conexion::getInstancia()->getConexion();
             $sqlClientes = "SELECT v.id AS vehiculo_id, u.nombre AS cliente_nombre, u.telefono AS cliente_telefono, cl.dni AS cliente_dni
                             FROM vehiculos v
@@ -123,6 +139,8 @@ switch ($accion) {
                     'vehiculo_id'           => $c->getVehiculoId(),
                     'matricula'             => $vehiculoInfo ? $vehiculoInfo['matricula'] : 'N/D',
                     'vehiculo'              => $vehiculoInfo ? ($vehiculoInfo['marca'] . ' ' . $vehiculoInfo['modelo']) : 'Vehículo',
+                    'vehiculo_anio'         => $vehiculoInfo ? $vehiculoInfo['anio'] : '-',
+                    'vehiculo_tipo'         => $vehiculoInfo ? $vehiculoInfo['tipo'] : '-',
                     'cliente_nombre'        => $clienteInfo ? $clienteInfo['nombre'] : 'N/D',
                     'cliente_telefono'      => $clienteInfo ? $clienteInfo['telefono'] : '-',
                     'cliente_dni'           => $clienteInfo ? $clienteInfo['dni'] : '-',
@@ -387,6 +405,69 @@ switch ($accion) {
                 'logged'  => true,
                 'success' => false,
                 'msg'     => 'Error SQL al gestionar la cita: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
+    case 'actualizar_estado_mecanico':
+        try {
+            if ($usuario->getRol() !== 'mecanico') {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'Acción reservada para el personal mecánico.'
+                ];
+            } else {
+                $idCita      = $datos['id'] ?? null;
+                $nuevoEstado = trim($datos['estado'] ?? '');
+
+                if (empty($idCita) || !in_array($nuevoEstado, ['en_proceso', 'completada'], true)) {
+                    $arraySalida = [
+                        'logged'  => true,
+                        'success' => false,
+                        'msg'     => 'Indica una intervención y un estado válido (En Proceso o Completada).'
+                    ];
+                } else {
+                    // Comprobamos en el backend que la cita pertenezca al mecánico autenticado
+                    $citas = Cita::obtenerCitas([
+                        'id'          => $idCita,
+                        'mecanico_id' => $mecanico->getId()
+                    ]);
+
+                    if (empty($citas)) {
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => false,
+                            'msg'     => 'La intervención no existe o no está asignada a tu hoja de trabajo.'
+                        ];
+                    } else {
+                        $cita = $citas[0];
+
+                        if ($cita->getEstado() === 'cancelada') {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'No se puede modificar una cita cancelada.'
+                            ];
+                        } else {
+                            $cita->setEstado($nuevoEstado);
+                            $cita->modificarCita();
+
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => true,
+                                'msg'     => 'Estado de la reparación actualizado correctamente.'
+                            ];
+                        }
+                    }
+                }
+            }
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => 'Error SQL al actualizar el estado de la reparación: ' . $e->getMessage()
             ];
         }
         echo json_encode($arraySalida);
