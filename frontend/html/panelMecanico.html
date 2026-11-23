@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FerraMotors - Hoja de Trabajo del Mecánico</title>
-    <link rel="stylesheet" href="../css/estilos.css?v=2">
+    <link rel="stylesheet" href="../css/estilos.css?v=3">
 </head>
 <body class="cuerpoPanel">
 
@@ -68,10 +68,21 @@
 
             <div class="infoDetalleCita" id="gridFichaVehiculoAveria"></div>
 
-            <form id="formularioEstadoMecanico" class="formularioPanel">
-                <input type="hidden" id="intervencion_id">
+            <!-- BLOQUES DE HORAS Y ESTADO -->
+            <div class="gridFormulariosOrden">
+                <form id="formularioHorasMecanico" class="bloqueSubformulario">
+                    <input type="hidden" id="horas_cita_id">
+                    <div class="grupoFormulario">
+                        <label for="mecanico_horas_trabajo">Horas de Mano de Obra (ej. 1.50)</label>
+                        <input type="number" id="mecanico_horas_trabajo" step="0.25" min="0" max="999" required>
+                    </div>
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" id="botonGuardarHoras" class="botonPrincipal">Guardar Horas</button>
+                    </div>
+                </form>
 
-                <div class="filaFormulario">
+                <form id="formularioEstadoMecanico" class="bloqueSubformulario">
+                    <input type="hidden" id="intervencion_id">
                     <div class="grupoFormulario">
                         <label for="mecanico_estado">Estado de la Reparación</label>
                         <select id="mecanico_estado" required>
@@ -79,12 +90,63 @@
                             <option value="completada">Completada (Lista para facturar)</option>
                         </select>
                     </div>
-                </div>
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" id="botonGuardarEstado" class="botonPrincipal">Actualizar Estado</button>
+                    </div>
+                </form>
+            </div>
 
-                <div class="accionesFormularioPanel">
-                    <button type="submit" class="botonPrincipal">Actualizar Estado</button>
+            <!-- BLOQUE DE MATERIALES / RECAMBIOS CONSUMIDOS -->
+            <div class="bloqueMaterialesOrden">
+                <h4 class="subtituloBloqueOrden">Recambios y Materiales Consumidos</h4>
+
+                <form id="formularioMaterialMecanico" class="filaAsignarMaterial">
+                    <input type="hidden" id="material_cita_id">
+
+                    <div class="grupoFormulario campoRecambioSelect">
+                        <label for="select_recambio_id">Seleccionar Pieza del Inventario</label>
+                        <select id="select_recambio_id" required>
+                            <option value="">Cargando catálogo de recambios...</option>
+                        </select>
+                    </div>
+
+                    <div class="grupoFormulario campoCantidadMaterial">
+                        <label for="material_cantidad">Unidades</label>
+                        <input type="number" id="material_cantidad" min="1" value="1" required>
+                    </div>
+
+                    <div class="grupoFormulario campoBotonMaterial">
+                        <label>&nbsp;</label>
+                        <button type="submit" id="botonAnadirMaterial" class="botonPrincipal">+ Añadir Pieza</button>
+                    </div>
+                </form>
+
+                <div class="tablaContenedor">
+                    <table class="tablaPanel">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Recambio</th>
+                                <th>Precio Unit.</th>
+                                <th>Cantidad</th>
+                                <th>Subtotal</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoTablaMaterialesCita">
+                            <tr>
+                                <td colspan="6">No se han imputado recambios en esta intervención.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="textoDerechaFuerte">Total Materiales Consumidos:</td>
+                                <td colspan="2"><strong id="totalMaterialesCita">0.00 €</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
                 </div>
-            </form>
+            </div>
         </section>
 
         <!-- LISTADO DE INTERVENCIONES ASIGNADAS -->

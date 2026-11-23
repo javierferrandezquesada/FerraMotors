@@ -473,6 +473,68 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    case 'imputar_horas':
+        try {
+            if ($usuario->getRol() !== 'mecanico') {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'Acción reservada para el personal mecánico.'
+                ];
+            } else {
+                $idCita = $datos['id'] ?? null;
+                $horas  = $datos['horas_trabajo'] ?? null;
+
+                if (empty($idCita) || !is_numeric($horas) || (float)$horas < 0 || (float)$horas > 999) {
+                    $arraySalida = [
+                        'logged'  => true,
+                        'success' => false,
+                        'msg'     => 'Introduce un número de horas válido (mayor o igual a 0).'
+                    ];
+                } else {
+                    $citas = Cita::obtenerCitas([
+                        'id'          => $idCita,
+                        'mecanico_id' => $mecanico->getId()
+                    ]);
+
+                    if (empty($citas)) {
+                        $arraySalida = [
+                            'logged'  => true,
+                            'success' => false,
+                            'msg'     => 'La intervención no existe o no está asignada a tu hoja de trabajo.'
+                        ];
+                    } else {
+                        $cita = $citas[0];
+
+                        if ($cita->getEstado() === 'cancelada') {
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => false,
+                                'msg'     => 'No se pueden imputar horas en una cita cancelada.'
+                            ];
+                        } else {
+                            $cita->setHorasTrabajo(round((float)$horas, 2));
+                            $cita->modificarCita();
+
+                            $arraySalida = [
+                                'logged'  => true,
+                                'success' => true,
+                                'msg'     => 'Horas de trabajo imputadas correctamente.'
+                            ];
+                        }
+                    }
+                }
+            }
+        } catch (PDOException $e) {
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => 'Error SQL al imputar horas de trabajo: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
     case 'cancelar':
         try {
             $idCita = $datos['id'] ?? null;

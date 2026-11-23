@@ -345,4 +345,163 @@ class Cita {
         $stmt = $conexion->prepare($sql);
         return $stmt->execute([':id' => $id]);
     }
+
+
+    /**
+     * Obtiene el listado de recambios consumidos en una cita concreta.
+     *
+     * @param int $citaId ID de la cita.
+     * @return array Listado asociativo con los detalles de cada pieza y su subtotal.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function obtenerRecambiosCita($citaId): array {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "SELECT cr.id,
+                       cr.cita_id,
+                       cr.recambio_id,
+                       cr.cantidad,
+                       r.codigo,
+                       r.nombre,
+                       r.precio,
+                       (cr.cantidad * r.precio) AS subtotal
+                FROM citas_recambios cr
+                INNER JOIN recambios r ON cr.recambio_id = r.id
+                WHERE cr.cita_id = :cita_id
+                ORDER BY cr.id ASC";
+
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':cita_id' => $citaId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Asigna una cantidad de un recambio a una cita y descuenta el stock en una transacción.
+     * Si el recambio ya estaba asignado a la cita, incrementa su cantidad.
+     *
+     * @param int $citaId ID de la cita.
+     * @param int $recambioId ID del recambio.
+     * @param int $cantidad Unidades consumidas.
+     * @return void
+     * @throws Exception Si no hay stock suficiente o falla la transacción.
+     */
+    public static function asignarRecambioCita($citaId, $recambioId, $cantidad): void {
+        $conexion = Conexion::getInstancia()->getConexion();
+
+        try {
+            $conexion->beginTransaction();
+
+            // Bloqueamos la fila del recambio para comprobar stock real de forma segura
+            $sqlStock = "SELECT stock, nombre FROM recambios WHERE id = :id FOR UPDATE";
+            $stmtStock = $conexion->prepare($sqlStock);
+            $stmtStock->execute([':id' => $recambioId]);
+            $pieza = $stmtStock->fetch(PDO::FETCH_OBJ);
+
+            if (!$pieza) {
+                throw new Exception('El recambio seleccionado no existe.');
+            }
+
+            if ((int)$pieza->stock < (int)$cantidad) {
+                throw new Exception("Stock insuficiente para '{$pieza->nombre}'. Disponible: {$pieza->stock} uds.");
+            }
+
+            // Comprobar si la pieza ya estaba imputada en esta misma cita
+            $sqlExiste = "SELECT id FROM citas_recambios 
+                          WHERE cita_id = :cita_id AND recambio_id = :recambio_id 
+                          LIMIT 1";
+            $stmtExiste = $conexion->prepare($sqlExiste);
+            $stmtExiste->execute([
+                ':cita_id'     => $citaId,
+                ':recambio_id' => $recambioId
+            ]);
+            $filaExistente = $stmtExiste->fetch(PDO::FETCH_OBJ);
+
+            if ($filaExistente) {
+                $sqlUpdateCr = "UPDATE citas_recambios 
+                                SET cantidad = cantidad + :cantidad 
+                                WHERE id = :id";
+                $stmtUpdateCr = $conexion->prepare($sqlUpdateCr);
+                $stmtUpdateCr->execute([
+                    ':cantidad' => $cantidad,
+                    ':id'       => $filaExistente->id
+                ]);
+            } else {
+                $sqlInsertCr = "INSERT INTO citas_recambios (cita_id, recambio_id, cantidad) 
+                                VALUES (:cita_id, :recambio_id, :cantidad)";
+                $stmtInsertCr = $conexion->prepare($sqlInsertCr);
+                $stmtInsertCr->execute([
+                    ':cita_id'     => $citaId,
+                    ':recambio_id' => $recambioId,
+                    ':cantidad'    => $cantidad
+                ]);
+            }
+
+            // Descontar unidades del inventario
+            $sqlDescontar = "UPDATE recambios 
+                             SET stock = stock - :cantidad 
+                             WHERE id = :id";
+            $stmtDescontar = $conexion->prepare($sqlDescontar);
+            $stmtDescontar->execute([
+                ':cantidad' => $cantidad,
+                ':id'       => $recambioId
+            ]);
+
+            $conexion->commit();
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Retira un material asignado a una cita y repone sus unidades en el inventario.
+     *
+     * @param int $citaRecambioId ID del registro en 'citas_recambios'.
+     * @param int $citaId ID de la cita asociada.
+     * @return void
+     * @throws Exception Si el registro no existe o falla la transacción.
+     */
+    public static function eliminarRecambioCita($citaRecambioId, $citaId): void {
+        $conexion = Conexion::getInstancia()->getConexion();
+
+        try {
+            $conexion->beginTransaction();
+
+            $sqlBuscar = "SELECT recambio_id, cantidad 
+                          FROM citas_recambios 
+                          WHERE id = :id AND cita_id = :cita_id 
+                          FOR UPDATE";
+            $stmtBuscar = $conexion->prepare($sqlBuscar);
+            $stmtBuscar->execute([
+                ':id'      => $citaRecambioId,
+                ':cita_id' => $citaId
+            ]);
+            $registro = $stmtBuscar->fetch(PDO::FETCH_OBJ);
+
+            if (!$registro) {
+                throw new Exception('El material indicado no está asociado a esta intervención.');
+            }
+
+            $sqlDelete = "DELETE FROM citas_recambios WHERE id = :id";
+            $stmtDelete = $conexion->prepare($sqlDelete);
+            $stmtDelete->execute([':id' => $citaRecambioId]);
+
+            $sqlReponer = "UPDATE recambios 
+                           SET stock = stock + :cantidad 
+                           WHERE id = :recambio_id";
+            $stmtReponer = $conexion->prepare($sqlReponer);
+            $stmtReponer->execute([
+                ':cantidad'    => $registro->cantidad,
+                ':recambio_id' => $registro->recambio_id
+            ]);
+
+            $conexion->commit();
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
+    }
 }
