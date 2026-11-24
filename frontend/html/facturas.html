@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FerraMotors - Facturación</title>
-    <link rel="stylesheet" href="../css/estilos.css">
+    <title>FerraMotors - Mis Facturas</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=4">
 </head>
 <body class="cuerpoPanel">
 
+    <!-- CABECERA PRINCIPAL -->
     <header class="cabeceraPanel">
         <div class="marcaCabecera">
             <div class="contenedorLogo">
@@ -32,18 +33,87 @@
         </div>
     </header>
 
+    <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
-        <section class="tarjetaPanel">
-            <div class="cabeceraTarjeta">
-                <h3>Resumen de Facturación</h3>
-            </div>
-            <p>Módulo de consulta de facturas en preparación.</p>
+
+        <!-- RESUMEN DE FACTURAS DEL CLIENTE -->
+        <section class="gridResumenPanel noImprimir">
+            <article class="tarjetaResumen resumenPendiente">
+                <span class="etiquetaResumen">Pendientes de Pago</span>
+                <strong class="valorResumen" id="clienteFacturasPendientes">0</strong>
+                <span class="subtituloResumen">Facturas por abonar</span>
+            </article>
+            <article class="tarjetaResumen resumenCompletada">
+                <span class="etiquetaResumen">Facturas Pagadas</span>
+                <strong class="valorResumen" id="clienteFacturasPagadas">0</strong>
+                <span class="subtituloResumen">Abonadas correctamente</span>
+            </article>
+            <article class="tarjetaResumen">
+                <span class="etiquetaResumen">Total Facturas</span>
+                <strong class="valorResumen" id="clienteFacturasTotal">0</strong>
+                <span class="subtituloResumen">Documentos emitidos</span>
+            </article>
+            <article class="tarjetaResumen resumenProceso">
+                <span class="etiquetaResumen">Importe Acumulado</span>
+                <strong class="valorResumen" id="clienteImporteTotal">0.00 €</strong>
+                <span class="subtituloResumen">Suma total (IVA incluido)</span>
+            </article>
         </section>
+
+        <!-- VISOR E IMPRESIÓN DE FACTURA SELECCIONADA -->
+        <section class="tarjetaPanel oculto" id="seccionDetalleFacturaCliente">
+            <div class="cabeceraTarjeta noImprimir">
+                <h3>Detalle de Factura <span id="visorNumeroFacturaCliente">-</span></h3>
+                <div class="accionesCabeceraTarjeta">
+                    <button type="button" class="botonPrincipal botonEnlace" id="botonImprimirFacturaCliente">Imprimir / Guardar PDF</button>
+                    <button type="button" class="botonSecundario" id="botonCerrarVisorCliente">Cerrar Vista</button>
+                </div>
+            </div>
+
+            <div id="contenedorDocumentoFacturaCliente"></div>
+        </section>
+
+        <!-- LISTADO DE FACTURAS DEL CLIENTE -->
+        <section class="tarjetaPanel noImprimir">
+            <div class="cabeceraTarjeta">
+                <h3>Mis Facturas (<span id="contadorFacturasCliente">0</span>)</h3>
+                <div class="accionesCabeceraTarjeta">
+                    <select id="filtroEstadoFacturaCliente" class="selectorFiltroPanel" title="Filtrar por estado">
+                        <option value="">Todas mis facturas</option>
+                        <option value="pendiente">Pendientes de pago</option>
+                        <option value="pagado">Pagadas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tablaContenedor">
+                <table class="tablaPanel">
+                    <thead>
+                        <tr>
+                            <th>Nº Factura</th>
+                            <th>Fecha Emisión</th>
+                            <th>Vehículo</th>
+                            <th>Matrícula</th>
+                            <th>Intervención</th>
+                            <th>Subtotal</th>
+                            <th>IVA (21%)</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaFacturasCliente">
+                        <tr>
+                            <td colspan="10">Cargando tus facturas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </main>
 
     <script src="../js/auth.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => verificarSesion('cliente'));
-    </script>
+    <script src="../js/facturasCliente.js"></script>
 </body>
 </html>

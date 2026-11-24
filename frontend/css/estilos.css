@@ -953,3 +953,237 @@ input:-webkit-autofill:active {
         align-items: stretch;
     }
 }
+
+/* ==========================================================================
+   7. DOCUMENTO DE FACTURA OFICIAL Y REGLAS DE IMPRESIÓN (@media print)
+   ========================================================================== */
+.estadoAnulado {
+    background-color: rgba(229, 9, 20, 0.15);
+    color: #FF4D4D;
+    border: 1px solid #FF4D4D;
+}
+
+.grupoBotonesTabla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.importeDestacado {
+    color: var(--accent-red);
+    font-size: 1.05rem;
+}
+
+.textoDerecha {
+    text-align: right;
+}
+
+.documentoFactura {
+    background-color: #FFFFFF;
+    color: #1A1A1A;
+    border-radius: 8px;
+    padding: 2rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.cabeceraDocumentoFactura {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    border-bottom: 3px solid #E50914;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.marcaDocumentoFactura {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.logoDocumentoFactura {
+    width: 64px;
+    height: auto;
+}
+
+.datosTallerFactura h2 {
+    font-size: 1.15rem;
+    color: #121212;
+    margin-bottom: 0.25rem;
+}
+
+.datosTallerFactura p {
+    font-size: 0.82rem;
+    color: #555555;
+    line-height: 1.4;
+}
+
+.metaDocumentoFactura {
+    text-align: right;
+}
+
+.etiquetaTipoDocumento {
+    display: inline-block;
+    background-color: #E50914;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.35rem;
+}
+
+.metaDocumentoFactura h3 {
+    font-size: 1.25rem;
+    color: #121212;
+    margin-bottom: 0.35rem;
+}
+
+.metaDocumentoFactura p {
+    font-size: 0.82rem;
+    color: #333333;
+    line-height: 1.4;
+}
+
+.gridDatosDocumentoFactura {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.cajaDatosDocumento {
+    background-color: #F7F7F8;
+    border: 1px solid #E2E2E5;
+    border-left: 4px solid #E50914;
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+}
+
+.cajaDatosDocumento h4 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    color: #E50914;
+    margin-bottom: 0.45rem;
+    letter-spacing: 0.4px;
+}
+
+.cajaDatosDocumento p {
+    font-size: 0.85rem;
+    color: #222222;
+    line-height: 1.45;
+}
+
+.tablaDocumentoFactura {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+    font-size: 0.86rem;
+}
+
+.tablaDocumentoFactura th {
+    background-color: #1C1C1C;
+    color: #FFFFFF;
+    padding: 0.65rem 0.85rem;
+    text-align: left;
+    font-weight: 600;
+}
+
+.tablaDocumentoFactura th.textoDerecha {
+    text-align: right;
+}
+
+.tablaDocumentoFactura td {
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid #E2E2E5;
+    color: #1A1A1A;
+}
+
+.pieDocumentoFactura {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 2rem;
+    border-top: 2px solid #E2E2E5;
+    padding-top: 1.15rem;
+}
+
+.notasLegalesFactura {
+    flex: 1;
+    font-size: 0.76rem;
+    color: #666666;
+    line-height: 1.45;
+}
+
+.totalesDocumentoFactura {
+    min-width: 260px;
+    background-color: #F7F7F8;
+    border: 1px solid #E2E2E5;
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+}
+
+.lineaTotalFactura {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.3rem 0;
+    font-size: 0.9rem;
+    color: #333333;
+}
+
+.lineaTotalFactura.totalFinal {
+    border-top: 2px solid #E50914;
+    margin-top: 0.4rem;
+    padding-top: 0.55rem;
+    font-size: 1.08rem;
+    color: #121212;
+}
+
+@media (max-width: 768px) {
+    .cabeceraDocumentoFactura,
+    .pieDocumentoFactura {
+        flex-direction: column;
+    }
+
+    .metaDocumentoFactura {
+        text-align: left;
+    }
+
+    .gridDatosDocumentoFactura {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    body.cuerpoPanel {
+        background: #FFFFFF !important;
+        color: #121212 !important;
+    }
+
+    .cabeceraPanel,
+    .noImprimir {
+        display: none !important;
+    }
+
+    .contenedorPanel {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    #seccionDetalleFactura,
+    #seccionDetalleFacturaCliente {
+        display: block !important;
+        background: #FFFFFF !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+
+    .documentoFactura {
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+}
