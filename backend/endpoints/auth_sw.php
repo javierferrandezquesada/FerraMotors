@@ -1,11 +1,10 @@
 <?php
 /**
  * Servicio Web de Autenticación - Endpoint auth_sw.php
- * 
- * Atiende las peticiones asíncronas (AJAX / fetch) enviadas desde el frontend
- * para el inicio de sesión, registro de clientes, cierre de sesión y validación
- * de tokens trabajando con instancias de Usuario, Cliente y Mecanico.
- * 
+ *
+ * Atiende las peticiones de inicio de sesión, registro de clientes,
+ * comprobación de token y cierre de sesión.
+ *
  * @author Javier Ferrández Quesada
  * @version 2.1
  */
@@ -25,6 +24,7 @@ $arraySalida = [];
 
 switch ($accion) {
 
+    // Verifica email y contraseña con password_verify y genera un nuevo token de sesión
     case 'login':
         try {
             $email = trim($datos['email'] ?? '');
@@ -79,6 +79,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Crea usuario + perfil de cliente + token dentro de una transacción
     case 'registro':
         try {
             $nombre     = trim($datos['nombre'] ?? '');
@@ -141,6 +142,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Comprueba si el token es válido y devuelve los datos del usuario y su rol
     case 'verificarToken':
         try {
             $token = $datos['token'] ?? '';
@@ -199,6 +201,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Borra el token en BD para cerrar la sesión
     case 'logout':
         try {
             $token = $datos['token'] ?? '';

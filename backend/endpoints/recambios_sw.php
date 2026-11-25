@@ -1,13 +1,12 @@
 <?php
 /**
- * Servicio Web de Gestión de Recambios y Materiales - Endpoint recambios_sw.php
- * 
- * Atiende las peticiones asíncronas (AJAX / fetch) para consultar el catálogo de piezas,
- * listar los recambios consumidos en una cita y asignar o retirar materiales actualizando
- * el inventario de forma segura.
- * 
+ * Servicio Web de Gestión de Recambios - Endpoint recambios_sw.php
+ *
+ * Permite consultar el catálogo de recambios, listar los materiales de una cita
+ * y asignar o retirar piezas en una intervención.
+ *
  * @author Javier Ferrández Quesada
- * @version 1.0
+ * @version 1.4
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -25,7 +24,6 @@ $datos = json_decode($contenido, true) ?: $_REQUEST;
 $accion = $datos['accion'] ?? '';
 $token  = $datos['token'] ?? '';
 
-// 1. Verificación obligatoria de sesión desde el backend
 $usuario = Usuario::getUsuarioByToken($token);
 
 if (!$usuario) {
@@ -37,7 +35,6 @@ if (!$usuario) {
     exit;
 }
 
-// 2. Obtener perfil específico si el usuario es cliente o mecánico
 $cliente = null;
 $mecanico = null;
 
@@ -67,6 +64,7 @@ $arraySalida = [];
 
 switch ($accion) {
 
+    // Lista el catálogo de piezas (mecanico, oficina o administrador)
     case 'listar':
         try {
             if (!in_array($usuario->getRol(), ['mecanico', 'oficina', 'administrador'], true)) {
@@ -107,6 +105,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Lista los recambios consumidos en una cita comprobando acceso según rol
     case 'listar_cita':
         try {
             $citaId = $datos['cita_id'] ?? null;
@@ -153,6 +152,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Asigna una cantidad de recambio a una cita del mecánico y descuenta stock
     case 'asignar':
         try {
             if ($usuario->getRol() !== 'mecanico') {
@@ -211,6 +211,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Retira un material de la cita del mecánico y devuelve unidades al stock
     case 'eliminar':
         try {
             if ($usuario->getRol() !== 'mecanico') {

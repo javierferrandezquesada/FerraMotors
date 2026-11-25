@@ -1,4 +1,13 @@
 <?php
+/**
+ * Servicio Web de Gestión de Usuarios - Endpoint usuarios_sw.php
+ *
+ * Permite a oficina y administración listar, crear y modificar usuarios y roles.
+ *
+ * @author Javier Ferrández Quesada
+ * @version 1.3
+ */
+
 header('Content-Type: application/json; charset=utf-8');
 
 require_once '../config/Conexion.php';
@@ -26,6 +35,8 @@ if (!in_array($usuarioActual->getRol(), ['oficina', 'administrador'], true)) {
 $rolesPermitidos = ['cliente', 'oficina', 'mecanico', 'administrador'];
 
 switch ($accion) {
+
+    // Lista usuarios aplicando búsqueda opcional por nombre, email o rol
     case 'listar':
         try {
             $buscar = trim($datos['buscar'] ?? '');
@@ -55,14 +66,15 @@ switch ($accion) {
         }
         break;
 
+    // Crea un usuario y su fila asociada en clientes o mecanicos dentro de una transacción
     case 'crear':
         try {
-            $nombre     = trim($datos['nombre'] ?? '');
-            $email      = trim($datos['email'] ?? '');
-            $telefono   = trim($datos['telefono'] ?? '');
-            $contrasena = $datos['contrasena'] ?? '';
-            $rol        = trim($datos['rol'] ?? 'cliente');
-            $dni        = trim($datos['dni'] ?? '');
+            $nombre       = trim($datos['nombre'] ?? '');
+            $email        = trim($datos['email'] ?? '');
+            $telefono     = trim($datos['telefono'] ?? '');
+            $contrasena   = $datos['contrasena'] ?? '';
+            $rol          = trim($datos['rol'] ?? 'cliente');
+            $dni          = trim($datos['dni'] ?? '');
             $especialidad = trim($datos['especialidad'] ?? 'Mecánica General');
 
             if (empty($nombre) || empty($email) || empty($telefono) || empty($contrasena) || !in_array($rol, $rolesPermitidos, true)) {
@@ -101,6 +113,7 @@ switch ($accion) {
         }
         break;
 
+    // Actualiza datos básicos y rol sincronizando las tablas secundarias
     case 'actualizar_rol':
         try {
             $idUsuario    = isset($datos['id']) ? (int)$datos['id'] : 0;

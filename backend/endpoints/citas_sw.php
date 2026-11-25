@@ -1,13 +1,12 @@
 <?php
 /**
  * Servicio Web de Gestión de Citas - Endpoint citas_sw.php
- * 
- * Atiende las peticiones asíncronas (AJAX / fetch) para listar, consultar disponibilidad,
- * registrar, gestionar desde oficina, actualizar hoja de trabajo del mecánico y cancelar citas.
- * Verifica siempre el token en el servidor y controla los permisos según el rol.
- * 
+ *
+ * Atiende las operaciones de listado, consulta de horas ocupadas, alta,
+ * gestión en oficina, actualización de estado/horas por mecánico y cancelación.
+ *
  * @author Javier Ferrández Quesada
- * @version 1.3
+ * @version 2.0
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -25,7 +24,6 @@ $datos = json_decode($contenido, true) ?: $_REQUEST;
 $accion = $datos['accion'] ?? '';
 $token  = $datos['token'] ?? '';
 
-// 1. Verificación obligatoria de sesión desde el backend
 $usuario = Usuario::getUsuarioByToken($token);
 
 if (!$usuario) {
@@ -37,7 +35,6 @@ if (!$usuario) {
     exit;
 }
 
-// 2. Obtener perfil específico según el rol en el servidor
 $cliente = null;
 $mecanico = null;
 
@@ -67,11 +64,11 @@ $arraySalida = [];
 
 switch ($accion) {
 
+    // Lista citas filtradas según rol (cliente: las suyas; mecánico: las asignadas; oficina/admin: todas)
     case 'listar':
         try {
             $filtros = [];
 
-            // Forzamos en el backend el aislamiento de datos por rol
             if ($usuario->getRol() === 'cliente') {
                 $filtros['cliente_id'] = $cliente->getClienteId();
             } else if ($usuario->getRol() === 'mecanico') {
@@ -84,7 +81,6 @@ switch ($accion) {
 
             $listaCitas = Cita::obtenerCitas($filtros);
 
-            // Mapear los vehículos para mostrar matrícula, modelo, año y tipo
             $filtrosVehiculos = ($usuario->getRol() === 'cliente')
                 ? ['cliente_id' => $cliente->getClienteId()]
                 : [];
@@ -101,24 +97,21 @@ switch ($accion) {
                 ];
             }
 
-            // Mapear propietarios (nombre, teléfono y DNI del cliente asociado a cada vehículo)
-            $conexion = Conexion::getInstancia()->getConexion();
-            $sqlClientes = "SELECT v.id AS vehiculo_id, u.nombre AS cliente_nombre, u.telefono AS cliente_telefono, cl.dni AS cliente_dni
-                            FROM vehiculos v
-                            INNER JOIN clientes cl ON v.cliente_id = cl.id
-                            INNER JOIN usuarios u ON cl.usuario_id = u.id";
-            $stmtClientes = $conexion->prepare($sqlClientes);
-            $stmtClientes->execute();
-            $mapaClientes = [];
-            while ($filaCl = $stmtClientes->fetch(PDO::FETCH_OBJ)) {
-                $mapaClientes[$filaCl->vehiculo_id] = [
-                    'nombre'   => $filaCl->cliente_nombre,
-                    'telefono' => $filaCl->cliente_telefono,
-                    'dni'      => $filaCl->cliente_dni
+            $listaClientes = Cliente::obtenerClientes();
+            $clientesPorId = [];
+            foreach ($listaClientes as $cl) {
+                $clientesPorId[$cl->getClienteId()] = [
+                    'nombre'   => $cl->getNombre(),
+                    'telefono' => $cl->getTelefono(),
+                    'dni'      => $cl->getDni()
                 ];
             }
 
-            // Mapear mecánicos para mostrar el responsable asignado
+            $mapaClientes = [];
+            foreach ($listaVehiculos as $v) {
+                $mapaClientes[$v->getId()] = $clientesPorId[$v->getClienteId()] ?? null;
+            }
+
             $listaMecanicos = Mecanico::obtenerMecanicos();
             $mapaMecanicos = [];
             foreach ($listaMecanicos as $m) {
@@ -170,6 +163,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Devuelve los mecánicos disponibles para asignar citas (solo oficina/administrador)
     case 'listar_mecanicos':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
@@ -209,6 +203,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Consulta horas ya ocupadas en una fecha para bloquear franjas en el front
     case 'horas_ocupadas':
         try {
             $fecha     = trim($datos['fecha'] ?? '');
@@ -240,6 +235,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Registra una cita validando tramos de 30 min, fecha futura, propiedad del coche y solapamiento
     case 'registrar':
         try {
             $vehiculoId = $datos['vehiculo_id'] ?? null;
@@ -317,6 +313,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Permite a oficina/administración cambiar estado, fecha/hora y mecánico asignado
     case 'gestionar':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
@@ -410,6 +407,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Permite al mecánico pasar su intervención asignada a 'en_proceso' o 'completada'
     case 'actualizar_estado_mecanico':
         try {
             if ($usuario->getRol() !== 'mecanico') {
@@ -429,7 +427,6 @@ switch ($accion) {
                         'msg'     => 'Indica una intervención y un estado válido (En Proceso o Completada).'
                     ];
                 } else {
-                    // Comprobamos en el backend que la cita pertenezca al mecánico autenticado
                     $citas = Cita::obtenerCitas([
                         'id'          => $idCita,
                         'mecanico_id' => $mecanico->getId()
@@ -473,6 +470,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Guarda las horas imputadas por el mecánico en una intervención asignada a él
     case 'imputar_horas':
         try {
             if ($usuario->getRol() !== 'mecanico') {
@@ -535,6 +533,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Cancela una cita pendiente (si es cliente, verifica que sea suya)
     case 'cancelar':
         try {
             $idCita = $datos['id'] ?? null;

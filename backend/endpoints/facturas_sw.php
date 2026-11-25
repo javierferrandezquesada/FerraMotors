@@ -1,13 +1,12 @@
 <?php
 /**
  * Servicio Web de Facturación - Endpoint facturas_sw.php
- * 
- * Atiende las peticiones asíncronas (AJAX / fetch) para listar facturas,
- * consultar citas completadas pendientes de facturar, previsualizar el cálculo
- * automático, emitir facturas con desglose de IVA y actualizar estados de cobro.
- * 
+ *
+ * Gestiona las peticiones JSON para listar facturas, consultar intervenciones completadas
+ * pendientes de facturar, previsualizar importes, emitir facturas y actualizar su estado de pago.
+ *
  * @author Javier Ferrández Quesada
- * @version 1.0
+ * @version 1.2
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -25,7 +24,7 @@ $datos = json_decode($contenido, true) ?: $_REQUEST;
 $accion = $datos['accion'] ?? '';
 $token  = $datos['token'] ?? '';
 
-// 1. Verificación obligatoria de sesión desde el backend
+// Verificación de sesión en el servidor antes de ejecutar cualquier acción
 $usuario = Usuario::getUsuarioByToken($token);
 
 if (!$usuario) {
@@ -37,7 +36,6 @@ if (!$usuario) {
     exit;
 }
 
-// 2. Si es cliente, obtenemos su perfil real en el servidor
 $cliente = null;
 if ($usuario->getRol() === 'cliente') {
     $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
@@ -55,6 +53,7 @@ $arraySalida = [];
 
 switch ($accion) {
 
+    // Lista facturas: si es cliente se filtra por su cliente_id; si es oficina/admin ve todas
     case 'listar':
         try {
             if (!in_array($usuario->getRol(), ['cliente', 'oficina', 'administrador'], true)) {
@@ -66,7 +65,6 @@ switch ($accion) {
             } else {
                 $filtros = [];
 
-                // Forzamos en el backend que el cliente solo vea sus propias facturas
                 if ($usuario->getRol() === 'cliente') {
                     $filtros['cliente_id'] = $cliente->getClienteId();
                 }
@@ -117,6 +115,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Devuelve citas completadas sin factura previa junto con el cálculo de importes (solo oficina/admin)
     case 'citas_pendientes_facturar':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
@@ -191,6 +190,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Calcula el desglose de mano de obra, recambios e IVA antes de emitir (solo oficina/admin)
     case 'previsualizar':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
@@ -228,6 +228,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Emite y guarda la factura en BD validando reglas de negocio en Factura::generarDesdeCita
     case 'generar':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
@@ -272,6 +273,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Devuelve el detalle completo de una factura comprobando propiedad si es cliente
     case 'detalle':
         try {
             if (!in_array($usuario->getRol(), ['cliente', 'oficina', 'administrador'], true)) {
@@ -324,6 +326,7 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Cambia el estado de pago ('pendiente', 'pagado', 'anulado') desde oficina/administración
     case 'actualizar_estado':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
