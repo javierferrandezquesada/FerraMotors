@@ -2,12 +2,6 @@ const URL_CITAS_OFICINA_SW = '../../backend/endpoints/citas_sw.php';
 const URL_USUARIOS_OFICINA_SW = '../../backend/endpoints/usuarios_sw.php';
 const URL_VEHICULOS_OFICINA_SW = '../../backend/endpoints/vehiculos_sw.php';
 
-const FRANJAS_HORARIAS_OFICINA = [
-    { inicio: '09:00', fin: '14:00' },
-    { inicio: '16:00', fin: '20:00' }
-];
-const MARGEN_MINUTOS_OFICINA = 30;
-
 let citasCargadas = [];
 let mecanicosDisponibles = [];
 let usuariosCargados = [];
@@ -110,43 +104,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// Cambia entre Citas, Usuarios, Vehículos y Facturación manteniendo el estilo de pestaña
 async function cambiarSeccionOficina(seccion) {
-    const secCitas = document.getElementById('seccionOficinaCitas');
-    const secUsuarios = document.getElementById('seccionOficinaUsuarios');
-    const secVehiculos = document.getElementById('seccionOficinaVehiculos');
-    const secFacturacion = document.getElementById('seccionOficinaFacturacion');
+    const secciones = {
+        citas: document.getElementById('seccionOficinaCitas'),
+        usuarios: document.getElementById('seccionOficinaUsuarios'),
+        vehiculos: document.getElementById('seccionOficinaVehiculos'),
+        facturacion: document.getElementById('seccionOficinaFacturacion')
+    };
+    const pestanas = {
+        citas: document.getElementById('tabOficinaCitas'),
+        usuarios: document.getElementById('tabOficinaUsuarios'),
+        vehiculos: document.getElementById('tabOficinaVehiculos'),
+        facturacion: document.getElementById('tabOficinaFacturacion')
+    };
 
-    const tabCitas = document.getElementById('tabOficinaCitas');
-    const tabUsuarios = document.getElementById('tabOficinaUsuarios');
-    const tabVehiculos = document.getElementById('tabOficinaVehiculos');
-    const tabFacturacion = document.getElementById('tabOficinaFacturacion');
+    Object.values(secciones).forEach((sec) => sec?.classList.add('oculto'));
+    Object.values(pestanas).forEach((tab) => {
+        if (tab) tab.className = 'botonPestanaPanel';
+    });
 
-    secCitas?.classList.add('oculto');
-    secUsuarios?.classList.add('oculto');
-    secVehiculos?.classList.add('oculto');
-    secFacturacion?.classList.add('oculto');
+    const activa = secciones[seccion] ? seccion : 'citas';
+    secciones[activa]?.classList.remove('oculto');
+    pestanas[activa]?.classList.add('activa');
 
-    if (tabCitas) tabCitas.className = 'botonPestanaPanel';
-    if (tabUsuarios) tabUsuarios.className = 'botonPestanaPanel';
-    if (tabVehiculos) tabVehiculos.className = 'botonPestanaPanel';
-    if (tabFacturacion) tabFacturacion.className = 'botonPestanaPanel';
-
-    if (seccion === 'usuarios') {
-        secUsuarios?.classList.remove('oculto');
-        tabUsuarios?.classList.add('activa');
+    if (activa === 'usuarios') {
         await cargarUsuariosOficina();
-    } else if (seccion === 'vehiculos') {
-        secVehiculos?.classList.remove('oculto');
-        tabVehiculos?.classList.add('activa');
+    } else if (activa === 'vehiculos') {
         await cargarVehiculosOficina(paginaVehiculosActual);
-    } else if (seccion === 'facturacion') {
-        secFacturacion?.classList.remove('oculto');
-        tabFacturacion?.classList.add('activa');
+    } else if (activa === 'facturacion') {
         adaptarIframeFacturacion();
     } else {
-        secCitas?.classList.remove('oculto');
-        tabCitas?.classList.add('activa');
         await cargarCitasOficina();
     }
 }
@@ -184,7 +171,6 @@ async function cargarCitasOficina() {
     }
 
     const respuesta = await peticionAPI(URL_CITAS_OFICINA_SW, payload);
-
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="7">${respuesta?.msg || 'No se pudieron cargar las citas.'}</td></tr>`;
         return;
@@ -196,13 +182,9 @@ async function cargarCitasOficina() {
 }
 
 function actualizarResumenCitas(citas) {
-    const pendientes = citas.filter((c) => c.estado === 'pendiente').length;
-    const enProceso = citas.filter((c) => c.estado === 'en_proceso').length;
-    const completadas = citas.filter((c) => c.estado === 'completada').length;
-
-    document.getElementById('resumenPendientes').textContent = pendientes;
-    document.getElementById('resumenEnProceso').textContent = enProceso;
-    document.getElementById('resumenCompletadas').textContent = completadas;
+    document.getElementById('resumenPendientes').textContent = citas.filter((c) => c.estado === 'pendiente').length;
+    document.getElementById('resumenEnProceso').textContent = citas.filter((c) => c.estado === 'en_proceso').length;
+    document.getElementById('resumenCompletadas').textContent = citas.filter((c) => c.estado === 'completada').length;
     document.getElementById('resumenTotal').textContent = citas.length;
     document.getElementById('contadorCitasOficina').textContent = citas.length;
 }
@@ -216,7 +198,6 @@ function renderizarTablaCitasOficina(citas) {
     }
 
     cuerpoTabla.innerHTML = '';
-
     citas.forEach((c) => {
         const textoMecanico = c.mecanico_nombre
             ? `<strong>${c.mecanico_nombre}</strong><br><small class="textoSecundarioPanel">${c.mecanico_especialidad}</small>`
@@ -312,29 +293,6 @@ async function guardarGestionCita() {
     }
 }
 
-function horaAMinutos(horaStr) {
-    const [horas, minutos] = horaStr.split(':').map(Number);
-    return horas * 60 + minutos;
-}
-
-function minutosAHora(totalMinutos) {
-    const horas = String(Math.floor(totalMinutos / 60)).padStart(2, '0');
-    const minutos = String(totalMinutos % 60).padStart(2, '0');
-    return `${horas}:${minutos}`;
-}
-
-function generarTramosHorarioOficina() {
-    const tramos = [];
-    FRANJAS_HORARIAS_OFICINA.forEach((franja) => {
-        const inicioMin = horaAMinutos(franja.inicio);
-        const finMin = horaAMinutos(franja.fin);
-        for (let m = inicioMin; m < finMin; m += MARGEN_MINUTOS_OFICINA) {
-            tramos.push(minutosAHora(m));
-        }
-    });
-    return tramos;
-}
-
 async function actualizarHorasDisponiblesOficina(fecha, horaPreseleccionada = null, excluirId = null) {
     const selectHora = document.getElementById('gestion_hora');
     if (!fecha) {
@@ -349,7 +307,7 @@ async function actualizarHorasDisponiblesOficina(fecha, horaPreseleccionada = nu
     });
 
     const horasOcupadasMin = (respuesta && respuesta.success ? respuesta.datos : []).map(horaAMinutos);
-    const tramos = generarTramosHorarioOficina();
+    const tramos = generarTramosHorario();
 
     selectHora.innerHTML = '<option value="">Selecciona una hora...</option>';
 
@@ -359,7 +317,7 @@ async function actualizarHorasDisponiblesOficina(fecha, horaPreseleccionada = nu
         opcion.value = tramo;
 
         const ocupada = horasOcupadasMin.some(
-            (minOcupada) => Math.abs(minTramo - minOcupada) < MARGEN_MINUTOS_OFICINA
+            (minOcupada) => Math.abs(minTramo - minOcupada) < MARGEN_MINUTOS_TALLER
         );
 
         if (ocupada) {

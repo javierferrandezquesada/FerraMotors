@@ -5,10 +5,7 @@ const URL_CITAS_INICIO = '../../backend/endpoints/citas_sw.php';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const cliente = await verificarSesion('cliente');
-
-    if (!cliente) {
-        return;
-    }
+    if (!cliente) return;
 
     cargarDatosCliente(cliente);
     cargarResumenVehiculos();
@@ -22,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// Rellena el bloque superior con los datos reales del cliente
+// Rellena el bloque superior con los datos del cliente
 function cargarDatosCliente(cliente) {
     const iniciales = document.getElementById('clienteIniciales');
     const nombreCompleto = document.getElementById('clienteNombreCompleto');
@@ -32,10 +29,10 @@ function cargarDatosCliente(cliente) {
 
     if (iniciales && cliente.nombre) {
         const partes = cliente.nombre.trim().split(' ');
-        const textoIniciales = partes.length > 1
+        iniciales.textContent = (partes.length > 1
             ? partes[0][0] + partes[1][0]
-            : partes[0].substring(0, 2);
-        iniciales.textContent = textoIniciales.toUpperCase();
+            : partes[0].substring(0, 2)
+        ).toUpperCase();
     }
 
     if (nombreCompleto) nombreCompleto.textContent = cliente.nombre;
@@ -50,13 +47,12 @@ async function cargarResumenVehiculos() {
     const contador = document.getElementById('contadorVehiculosInicio');
 
     const respuesta = await peticionAPI(URL_VEHICULOS_INICIO, { accion: 'listar' });
-
     if (!respuesta || !respuesta.success) {
         tbody.innerHTML = `<tr><td colspan="5">${respuesta?.msg || 'No se pudieron cargar los vehículos.'}</td></tr>`;
         return;
     }
 
-    const vehiculos = respuesta.datos;
+    const vehiculos = respuesta.datos || [];
     if (contador) contador.textContent = vehiculos.length;
 
     if (vehiculos.length === 0) {
@@ -65,7 +61,6 @@ async function cargarResumenVehiculos() {
     }
 
     tbody.innerHTML = '';
-
     vehiculos.forEach((v) => {
         const fila = document.createElement('tr');
         fila.innerHTML = `
@@ -83,17 +78,15 @@ async function cargarResumenVehiculos() {
 async function cargarResumenCitas() {
     const tbody = document.getElementById('tablaCitasInicio');
     const contador = document.getElementById('contadorCitasInicio');
-
     if (!tbody) return;
 
     const respuesta = await peticionAPI(URL_CITAS_INICIO, { accion: 'listar' });
-
     if (!respuesta || !respuesta.success) {
         tbody.innerHTML = `<tr><td colspan="5">${respuesta?.msg || 'No se pudieron cargar las citas.'}</td></tr>`;
         return;
     }
 
-    const citas = respuesta.datos;
+    const citas = respuesta.datos || [];
     if (contador) contador.textContent = citas.length;
 
     if (citas.length === 0) {
@@ -102,36 +95,15 @@ async function cargarResumenCitas() {
     }
 
     tbody.innerHTML = '';
-
     citas.forEach((c) => {
-        const partes = c.fecha_hora ? c.fecha_hora.split(' ') : [];
-        const fechaFormateada = partes.length > 0
-            ? `${partes[0].split('-').reverse().join('/')} ${partes[1] ? partes[1].slice(0, 5) : ''}`.trim()
-            : '-';
-
         const fila = document.createElement('tr');
         fila.innerHTML = `
-            <td><strong>${fechaFormateada}</strong></td>
+            <td><strong>${formatearFechaHora(c.fecha_hora)}</strong></td>
             <td>${c.vehiculo}</td>
             <td>${c.matricula}</td>
             <td>${c.motivo}</td>
-            <td>${obtenerBadgeEstadoInicio(c.estado)}</td>
+            <td>${badgeEstadoCita(c.estado)}</td>
         `;
         tbody.appendChild(fila);
     });
-}
-
-function obtenerBadgeEstadoInicio(estado) {
-    switch (estado) {
-        case 'pendiente':
-            return '<span class="pillEstado estadoPendiente">Pendiente</span>';
-        case 'en_proceso':
-            return '<span class="pillEstado estadoEnProceso">En Proceso</span>';
-        case 'completada':
-            return '<span class="pillEstado estadoFinalizada">Completada</span>';
-        case 'cancelada':
-            return '<span class="pillEstado estadoCancelada">Cancelada</span>';
-        default:
-            return `<span class="pillEstado">${estado}</span>`;
-    }
 }

@@ -7,10 +7,7 @@ let facturasOficina = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = await verificarSesion('oficina');
-
-    if (!usuario) {
-        return;
-    }
+    if (!usuario) return;
 
     await refrescarModuloFacturacion();
 
@@ -43,7 +40,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// Recarga tanto las citas completadas sin factura como el historial emitido
 async function refrescarModuloFacturacion() {
     await Promise.all([
         cargarCitasPendientesFacturar(),
@@ -52,7 +48,6 @@ async function refrescarModuloFacturacion() {
     actualizarIndicadoresOficina();
 }
 
-// Actualiza los 4 contadores superiores
 function actualizarIndicadoresOficina() {
     const pendientesCobro = facturasOficina.filter((f) => f.estado_pago === 'pendiente').length;
     const pagadas = facturasOficina.filter((f) => f.estado_pago === 'pagado').length;
@@ -63,10 +58,9 @@ function actualizarIndicadoresOficina() {
     document.getElementById('resumenSinFacturar').textContent = citasPendientesFacturar.length;
     document.getElementById('resumenFacturasPendientes').textContent = pendientesCobro;
     document.getElementById('resumenFacturasPagadas').textContent = pagadas;
-    document.getElementById('resumenImporteTotal').textContent = `${volumenTotal.toFixed(2)} €`;
+    document.getElementById('resumenImporteTotal').textContent = formatearEuros(volumenTotal);
 }
 
-// Carga las órdenes de trabajo completadas que todavía no tienen factura
 async function cargarCitasPendientesFacturar() {
     const cuerpoTabla = document.getElementById('cuerpoTablaPendientesFacturar');
     const respuesta = await peticionAPI(URL_FACTURAS_OFICINA_SW, {
@@ -87,7 +81,6 @@ async function cargarCitasPendientesFacturar() {
     }
 
     cuerpoTabla.innerHTML = '';
-
     citasPendientesFacturar.forEach((c) => {
         const fila = document.createElement('tr');
         fila.innerHTML = `
@@ -95,10 +88,10 @@ async function cargarCitasPendientesFacturar() {
             <td>${formatearFechaHora(c.fecha_hora)}</td>
             <td>${c.cliente_nombre}<br><small class="textoSecundarioPanel">${c.cliente_dni}</small></td>
             <td>${c.vehiculo}<br><small class="textoSecundarioPanel">${c.matricula}</small></td>
-            <td>${parseFloat(c.horas_trabajo).toFixed(2)} h</td>
-            <td>${parseFloat(c.importe_mano_obra).toFixed(2)} €</td>
-            <td>${parseFloat(c.importe_recambios).toFixed(2)} €</td>
-            <td><strong>${parseFloat(c.total).toFixed(2)} €</strong></td>
+            <td>${parseFloat(c.horas_trabajo || 0).toFixed(2)} h</td>
+            <td>${formatearEuros(c.importe_mano_obra)}</td>
+            <td>${formatearEuros(c.importe_recambios)}</td>
+            <td><strong>${formatearEuros(c.total)}</strong></td>
             <td>
                 <button type="button" class="botonSecundario" onclick="abrirPrevisualizacionFactura(${c.cita_id})">Previsualizar / Emitir</button>
             </td>
@@ -107,7 +100,6 @@ async function cargarCitasPendientesFacturar() {
     });
 }
 
-// Carga las facturas emitidas aplicando filtro por estado si existe
 async function cargarFacturasOficina() {
     const filtroEstado = document.getElementById('filtroEstadoFacturaOficina').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaFacturasOficina');
@@ -118,7 +110,6 @@ async function cargarFacturasOficina() {
     }
 
     const respuesta = await peticionAPI(URL_FACTURAS_OFICINA_SW, payload);
-
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="9">${respuesta?.msg || 'Error al cargar facturas.'}</td></tr>`;
         return;
@@ -134,7 +125,6 @@ async function cargarFacturasOficina() {
     }
 
     cuerpoTabla.innerHTML = '';
-
     facturasOficina.forEach((f) => {
         const botonCobrar = f.estado_pago === 'pendiente'
             ? `<button type="button" class="botonSecundario" onclick="cambiarEstadoFactura(${f.id}, 'pagado')">Marcar Pagada</button>`
@@ -146,10 +136,10 @@ async function cargarFacturasOficina() {
             <td>${formatearFechaHora(f.fecha)}</td>
             <td>${f.cliente_nombre}<br><small class="textoSecundarioPanel">${f.cliente_dni}</small></td>
             <td>${f.vehiculo}<br><small class="textoSecundarioPanel">${f.matricula}</small></td>
-            <td>${parseFloat(f.subtotal).toFixed(2)} €</td>
-            <td>${parseFloat(f.cuota_iva).toFixed(2)} €</td>
-            <td><strong>${parseFloat(f.total).toFixed(2)} €</strong></td>
-            <td>${obtenerBadgeEstadoPago(f.estado_pago)}</td>
+            <td>${formatearEuros(f.subtotal)}</td>
+            <td>${formatearEuros(f.cuota_iva)}</td>
+            <td><strong>${formatearEuros(f.total)}</strong></td>
+            <td>${badgeEstadoPago(f.estado_pago)}</td>
             <td>
                 <div class="grupoBotonesTabla">
                     <button type="button" class="botonSecundario" onclick="verFacturaImprimible(${f.id})">Ver / Imprimir</button>
@@ -161,7 +151,6 @@ async function cargarFacturasOficina() {
     });
 }
 
-// Abre el desglose previo antes de confirmar la creación de la factura
 async function abrirPrevisualizacionFactura(citaId) {
     const cita = citasPendientesFacturar.find((c) => Number(c.cita_id) === Number(citaId));
     if (!cita) return;
@@ -201,9 +190,9 @@ async function abrirPrevisualizacionFactura(citaId) {
     cuerpoPrev.innerHTML = `
         <tr>
             <td><strong>Mano de Obra Taller</strong> — Intervención mecánica</td>
-            <td>${parseFloat(calc.horas_trabajo).toFixed(2)} h</td>
-            <td>${parseFloat(calc.precio_hora).toFixed(2)} €/h</td>
-            <td><strong>${parseFloat(calc.importe_mano_obra).toFixed(2)} €</strong></td>
+            <td>${parseFloat(calc.horas_trabajo || 0).toFixed(2)} h</td>
+            <td>${formatearEuros(calc.precio_hora)}/h</td>
+            <td><strong>${formatearEuros(calc.importe_mano_obra)}</strong></td>
         </tr>
     `;
 
@@ -212,16 +201,16 @@ async function abrirPrevisualizacionFactura(citaId) {
         tr.innerHTML = `
             <td><strong>[${linea.codigo}]</strong> ${linea.nombre}</td>
             <td>${linea.cantidad} uds.</td>
-            <td>${parseFloat(linea.precio).toFixed(2)} €</td>
-            <td><strong>${parseFloat(linea.subtotal).toFixed(2)} €</strong></td>
+            <td>${formatearEuros(linea.precio)}</td>
+            <td><strong>${formatearEuros(linea.subtotal)}</strong></td>
         `;
         cuerpoPrev.appendChild(tr);
     });
 
-    document.getElementById('prevSubtotal').textContent = `${parseFloat(calc.subtotal).toFixed(2)} €`;
-    document.getElementById('prevPorcentajeIva').textContent = parseFloat(calc.iva).toFixed(0);
-    document.getElementById('prevCuotaIva').textContent = `${parseFloat(calc.cuota_iva).toFixed(2)} €`;
-    document.getElementById('prevTotal').textContent = `${parseFloat(calc.total).toFixed(2)} €`;
+    document.getElementById('prevSubtotal').textContent = formatearEuros(calc.subtotal);
+    document.getElementById('prevPorcentajeIva').textContent = parseFloat(calc.iva || 0).toFixed(0);
+    document.getElementById('prevCuotaIva').textContent = formatearEuros(calc.cuota_iva);
+    document.getElementById('prevTotal').textContent = formatearEuros(calc.total);
 
     const seccionPrev = document.getElementById('seccionPrevisualizarFactura');
     seccionPrev.classList.remove('oculto');
@@ -233,11 +222,9 @@ function cerrarPrevisualizacionFactura() {
     document.getElementById('formularioEmitirFactura').reset();
 }
 
-// Emite definitivamente la factura en base de datos y abre su documento imprimible
 async function confirmarEmisionFactura() {
     const citaId = document.getElementById('emitir_cita_id').value;
     const estadoPago = document.getElementById('emitir_estado_pago').value;
-
     if (!citaId) return;
 
     const respuesta = await peticionAPI(URL_FACTURAS_OFICINA_SW, {
@@ -258,7 +245,6 @@ async function confirmarEmisionFactura() {
     }
 }
 
-// Marca una factura como pagada tras confirmación
 async function cambiarEstadoFactura(facturaId, nuevoEstado) {
     if (!confirm('¿Confirmas que el cliente ha abonado el importe total de esta factura?')) {
         return;
@@ -281,7 +267,6 @@ async function cambiarEstadoFactura(facturaId, nuevoEstado) {
     }
 }
 
-// Consulta el detalle completo de una factura y muestra su formato imprimible
 async function verFacturaImprimible(facturaId) {
     const respuesta = await peticionAPI(URL_FACTURAS_OFICINA_SW, {
         accion: 'detalle',
@@ -297,104 +282,9 @@ async function verFacturaImprimible(facturaId) {
     renderizarDocumentoFactura(respuesta.datos);
 }
 
-// Construye la plantilla visual de factura lista para pantalla e impresión
 function renderizarDocumentoFactura(f) {
     document.getElementById('visorNumeroFactura').textContent = f.numero_factura;
-
-    const filasRecambios = (f.lineas_recambios || []).map((r) => `
-        <tr>
-            <td>${r.codigo}</td>
-            <td>${r.nombre}</td>
-            <td class="textoDerecha">${r.cantidad} uds.</td>
-            <td class="textoDerecha">${parseFloat(r.precio).toFixed(2)} €</td>
-            <td class="textoDerecha">${parseFloat(r.subtotal).toFixed(2)} €</td>
-        </tr>
-    `).join('');
-
-    const contenedor = document.getElementById('contenedorDocumentoFactura');
-    contenedor.innerHTML = `
-        <article class="documentoFactura">
-            <header class="cabeceraDocumentoFactura">
-                <div class="datosTallerFactura">
-                    <div class="marcaDocumentoFactura">
-                        <img src="../img/logo.png" alt="FerraMotors" class="logoDocumentoFactura">
-                        <div>
-                            <h2>FERRAMOTORS TALLER MECÁNICO S.L.</h2>
-                            <p>CIF: B-54982310 · Polígono Industrial El Campico, Nave 14</p>
-                            <p>Tel: 966 123 456 · administracion@ferramotors.es</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="metaDocumentoFactura">
-                    <span class="etiquetaTipoDocumento">FACTURA OFICIAL</span>
-                    <h3>${f.numero_factura}</h3>
-                    <p><strong>Fecha emisión:</strong> ${formatearFechaHora(f.fecha)}</p>
-                    <p><strong>Orden de trabajo:</strong> #${f.cita_id}</p>
-                    <p><strong>Estado:</strong> ${f.estado_pago.toUpperCase()}</p>
-                </div>
-            </header>
-
-            <section class="gridDatosDocumentoFactura">
-                <div class="cajaDatosDocumento">
-                    <h4>Datos del Cliente</h4>
-                    <p><strong>Nombre:</strong> ${f.cliente_nombre}</p>
-                    <p><strong>DNI / NIF:</strong> ${f.cliente_dni}</p>
-                    <p><strong>Teléfono:</strong> ${f.cliente_telefono}</p>
-                    <p><strong>Email:</strong> ${f.cliente_email}</p>
-                </div>
-                <div class="cajaDatosDocumento">
-                    <h4>Datos del Vehículo e Intervención</h4>
-                    <p><strong>Vehículo:</strong> ${f.vehiculo} (${f.vehiculo_tipo} · ${f.vehiculo_anio})</p>
-                    <p><strong>Matrícula:</strong> ${f.matricula}</p>
-                    <p><strong>Técnico asignado:</strong> ${f.mecanico_nombre}</p>
-                    <p><strong>Motivo:</strong> ${f.motivo}</p>
-                </div>
-            </section>
-
-            <table class="tablaDocumentoFactura">
-                <thead>
-                    <tr>
-                        <th>Referencia</th>
-                        <th>Concepto / Descripción</th>
-                        <th class="textoDerecha">Cantidad</th>
-                        <th class="textoDerecha">Precio Unit.</th>
-                        <th class="textoDerecha">Importe</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>MO-TALLER</td>
-                        <td>Mano de obra especializada en taller</td>
-                        <td class="textoDerecha">${parseFloat(f.horas_trabajo).toFixed(2)} h</td>
-                        <td class="textoDerecha">${parseFloat(f.precio_hora).toFixed(2)} €</td>
-                        <td class="textoDerecha">${parseFloat(f.importe_mano_obra).toFixed(2)} €</td>
-                    </tr>
-                    ${filasRecambios}
-                </tbody>
-            </table>
-
-            <footer class="pieDocumentoFactura">
-                <div class="notasLegalesFactura">
-                    <p>Garantía de reparación conforme al Real Decreto 1457/1986 regulador de la actividad industrial en talleres de reparación de vehículos automóviles.</p>
-                    <p>Gracias por confiar en FerraMotors.</p>
-                </div>
-                <div class="totalesDocumentoFactura">
-                    <div class="lineaTotalFactura">
-                        <span>Base Imponible:</span>
-                        <strong>${parseFloat(f.subtotal).toFixed(2)} €</strong>
-                    </div>
-                    <div class="lineaTotalFactura">
-                        <span>IVA (${parseFloat(f.iva).toFixed(0)}%):</span>
-                        <strong>${parseFloat(f.cuota_iva).toFixed(2)} €</strong>
-                    </div>
-                    <div class="lineaTotalFactura totalFinal">
-                        <span>TOTAL FACTURA:</span>
-                        <strong>${parseFloat(f.total).toFixed(2)} €</strong>
-                    </div>
-                </div>
-            </footer>
-        </article>
-    `;
+    document.getElementById('contenedorDocumentoFactura').innerHTML = generarHtmlFactura(f);
 
     const seccionVisor = document.getElementById('seccionDetalleFactura');
     seccionVisor.classList.remove('oculto');
@@ -403,25 +293,4 @@ function renderizarDocumentoFactura(f) {
 
 function cerrarVisorFactura() {
     document.getElementById('seccionDetalleFactura').classList.add('oculto');
-}
-
-function formatearFechaHora(fechaSql) {
-    if (!fechaSql) return '-';
-    const partes = fechaSql.split(' ');
-    const fecha = partes[0].split('-').reverse().join('/');
-    const hora = partes[1] ? partes[1].slice(0, 5) : '';
-    return `${fecha} ${hora}`.trim();
-}
-
-function obtenerBadgeEstadoPago(estado) {
-    switch (estado) {
-        case 'pendiente':
-            return '<span class="pillEstado estadoPendiente">Pendiente</span>';
-        case 'pagado':
-            return '<span class="pillEstado estadoPagado">Pagada</span>';
-        case 'anulado':
-            return '<span class="pillEstado estadoAnulado">Anulada</span>';
-        default:
-            return `<span class="pillEstado">${estado}</span>`;
-    }
 }

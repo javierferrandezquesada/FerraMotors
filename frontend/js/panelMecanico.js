@@ -8,10 +8,7 @@ let citaActiva = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     const mecanico = await verificarSesion('mecanico');
-
-    if (!mecanico) {
-        return;
-    }
+    if (!mecanico) return;
 
     const spanEspecialidad = document.getElementById('especialidadMecanico');
     if (spanEspecialidad && mecanico.especialidad) {
@@ -22,9 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const filtroEstado = document.getElementById('filtroEstadoMecanico');
     if (filtroEstado) {
-        filtroEstado.addEventListener('change', () => {
-            cargarHojaTrabajo();
-        });
+        filtroEstado.addEventListener('change', cargarHojaTrabajo);
     }
 
     const btnCerrarDetalle = document.getElementById('botonCerrarDetalle');
@@ -57,7 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// Solicita al backend únicamente las citas asignadas al mecánico autenticado
+// Solicita las citas asignadas al mecánico autenticado
 async function cargarHojaTrabajo() {
     const filtroEstado = document.getElementById('filtroEstadoMecanico').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaMecanico');
@@ -68,7 +63,6 @@ async function cargarHojaTrabajo() {
     }
 
     const respuesta = await peticionAPI(URL_CITAS_MECANICO_SW, payload);
-
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="8">${respuesta?.msg || 'No se pudo cargar tu hoja de trabajo.'}</td></tr>`;
         return;
@@ -78,7 +72,6 @@ async function cargarHojaTrabajo() {
     actualizarResumenMecanico(intervencionesAsignadas);
     renderizarTablaMecanico(intervencionesAsignadas);
 
-    // Si hay una ficha abierta, refrescar su cabecera con los datos actualizados
     if (citaActiva) {
         const citaActualizada = intervencionesAsignadas.find((c) => Number(c.id) === Number(citaActiva.id));
         if (citaActualizada) {
@@ -88,7 +81,6 @@ async function cargarHojaTrabajo() {
     }
 }
 
-// Calcula los indicadores superiores del mecánico
 function actualizarResumenMecanico(lista) {
     const enProceso = lista.filter((c) => c.estado === 'en_proceso').length;
     const completadas = lista.filter((c) => c.estado === 'completada').length;
@@ -101,7 +93,6 @@ function actualizarResumenMecanico(lista) {
     document.getElementById('contadorIntervenciones').textContent = lista.length;
 }
 
-// Pinta las filas en la tabla de hoja de trabajo
 function renderizarTablaMecanico(lista) {
     const cuerpoTabla = document.getElementById('cuerpoTablaMecanico');
 
@@ -111,7 +102,6 @@ function renderizarTablaMecanico(lista) {
     }
 
     cuerpoTabla.innerHTML = '';
-
     lista.forEach((c) => {
         const fila = document.createElement('tr');
         fila.innerHTML = `
@@ -121,7 +111,7 @@ function renderizarTablaMecanico(lista) {
             <td>${c.cliente_nombre}<br><small class="textoSecundarioPanel">${c.cliente_telefono}</small></td>
             <td>${c.motivo}</td>
             <td>${parseFloat(c.horas_trabajo || 0).toFixed(2)} h</td>
-            <td>${obtenerBadgeEstadoCita(c.estado)}</td>
+            <td>${badgeEstadoCita(c.estado)}</td>
             <td>
                 <button type="button" class="botonSecundario" onclick="abrirFichaIntervencion(${c.id})">Gestionar</button>
             </td>
@@ -130,7 +120,6 @@ function renderizarTablaMecanico(lista) {
     });
 }
 
-// Pinta los datos descriptivos de la orden de trabajo en el panel superior
 function pintarCabeceraFicha(cita) {
     document.getElementById('detalleOrdenId').textContent = cita.id;
     document.getElementById('gridFichaVehiculoAveria').innerHTML = `
@@ -165,7 +154,6 @@ function pintarCabeceraFicha(cita) {
     `;
 }
 
-// Muestra la ficha completa de la intervención con horas y materiales
 async function abrirFichaIntervencion(idCita) {
     const cita = intervencionesAsignadas.find((c) => Number(c.id) === Number(idCita));
     if (!cita) return;
@@ -191,7 +179,6 @@ async function abrirFichaIntervencion(idCita) {
     seccionDetalle.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// Oculta la ficha de detalle
 function cerrarFichaIntervencion() {
     citaActiva = null;
     document.getElementById('seccionDetalleIntervencion').classList.add('oculto');
@@ -200,7 +187,6 @@ function cerrarFichaIntervencion() {
     document.getElementById('formularioMaterialMecanico').reset();
 }
 
-// Guarda las horas de trabajo imputadas en la cita
 async function guardarHorasIntervencion() {
     const idCita = document.getElementById('horas_cita_id').value;
     const horasTrabajo = document.getElementById('mecanico_horas_trabajo').value;
@@ -224,14 +210,10 @@ async function guardarHorasIntervencion() {
     }
 }
 
-// Envía el cambio de estado de la reparación al servidor
 async function guardarEstadoIntervencion() {
     const idCita = document.getElementById('intervencion_id').value;
     const estado = document.getElementById('mecanico_estado').value;
-
-    if (!idCita || !estado) {
-        return;
-    }
+    if (!idCita || !estado) return;
 
     const respuesta = await peticionAPI(URL_CITAS_MECANICO_SW, {
         accion: 'actualizar_estado_mecanico',
@@ -247,13 +229,11 @@ async function guardarEstadoIntervencion() {
     }
 }
 
-// Carga el catálogo de piezas del inventario en el selector
 async function cargarCatalogoRecambios() {
     const selectRecambio = document.getElementById('select_recambio_id');
     const botonAnadir = document.getElementById('botonAnadirMaterial');
 
     const respuesta = await peticionAPI(URL_RECAMBIOS_SW, { accion: 'listar' });
-
     if (!respuesta || !respuesta.success) {
         selectRecambio.innerHTML = '<option value="">Error al cargar catálogo de recambios</option>';
         if (botonAnadir) botonAnadir.disabled = true;
@@ -261,7 +241,6 @@ async function cargarCatalogoRecambios() {
     }
 
     const recambios = respuesta.datos || [];
-
     if (recambios.length === 0) {
         selectRecambio.innerHTML = '<option value="">No hay recambios registrados en el inventario</option>';
         if (botonAnadir) botonAnadir.disabled = true;
@@ -274,7 +253,7 @@ async function cargarCatalogoRecambios() {
     recambios.forEach((r) => {
         const opcion = document.createElement('option');
         opcion.value = r.id;
-        opcion.textContent = `[${r.codigo}] ${r.nombre} — ${parseFloat(r.precio).toFixed(2)} € (Stock: ${r.stock} uds.)`;
+        opcion.textContent = `[${r.codigo}] ${r.nombre} — ${formatearEuros(r.precio)} (Stock: ${r.stock} uds.)`;
         if (Number(r.stock) <= 0) {
             opcion.disabled = true;
             opcion.textContent += ' [AGOTADO]';
@@ -283,7 +262,6 @@ async function cargarCatalogoRecambios() {
     });
 }
 
-// Carga la tabla de materiales ya consumidos en la intervención seleccionada
 async function cargarMaterialesCita(idCita) {
     const cuerpoMateriales = document.getElementById('cuerpoTablaMaterialesCita');
     const totalSpan = document.getElementById('totalMaterialesCita');
@@ -295,15 +273,14 @@ async function cargarMaterialesCita(idCita) {
 
     if (!respuesta || !respuesta.success) {
         cuerpoMateriales.innerHTML = `<tr><td colspan="6">${respuesta?.msg || 'No se pudieron cargar los materiales.'}</td></tr>`;
-        totalSpan.textContent = '0.00 €';
+        totalSpan.textContent = formatearEuros(0);
         return;
     }
 
     const materiales = respuesta.datos || [];
-
     if (materiales.length === 0) {
         cuerpoMateriales.innerHTML = '<tr><td colspan="6">No se han imputado recambios en esta intervención.</td></tr>';
-        totalSpan.textContent = '0.00 €';
+        totalSpan.textContent = formatearEuros(0);
         return;
     }
 
@@ -318,9 +295,9 @@ async function cargarMaterialesCita(idCita) {
         fila.innerHTML = `
             <td><strong>${m.codigo}</strong></td>
             <td>${m.nombre}</td>
-            <td>${parseFloat(m.precio).toFixed(2)} €</td>
+            <td>${formatearEuros(m.precio)}</td>
             <td>${m.cantidad} uds.</td>
-            <td><strong>${subtotal.toFixed(2)} €</strong></td>
+            <td><strong>${formatearEuros(subtotal)}</strong></td>
             <td>
                 <button type="button" class="botonSecundario" onclick="eliminarMaterialCita(${m.id}, ${idCita})">Quitar</button>
             </td>
@@ -328,10 +305,9 @@ async function cargarMaterialesCita(idCita) {
         cuerpoMateriales.appendChild(fila);
     });
 
-    totalSpan.textContent = `${sumaTotal.toFixed(2)} €`;
+    totalSpan.textContent = formatearEuros(sumaTotal);
 }
 
-// Asigna un recambio a la orden de trabajo y descuenta el stock
 async function asignarMaterialCita() {
     const citaId = document.getElementById('material_cita_id').value;
     const recambioId = document.getElementById('select_recambio_id').value;
@@ -360,7 +336,6 @@ async function asignarMaterialCita() {
     }
 }
 
-// Retira un material de la orden y repone sus unidades en el inventario
 async function eliminarMaterialCita(idRegistro, citaId) {
     if (!confirm('¿Retirar este recambio de la intervención y devolver las unidades al stock?')) {
         return;
@@ -379,28 +354,5 @@ async function eliminarMaterialCita(idRegistro, citaId) {
         ]);
     } else {
         alert(respuesta?.msg || 'No se pudo retirar el material.');
-    }
-}
-
-function formatearFechaHora(fechaSql) {
-    if (!fechaSql) return '-';
-    const partes = fechaSql.split(' ');
-    const fecha = partes[0].split('-').reverse().join('/');
-    const hora = partes[1] ? partes[1].slice(0, 5) : '';
-    return `${fecha} ${hora}`.trim();
-}
-
-function obtenerBadgeEstadoCita(estado) {
-    switch (estado) {
-        case 'pendiente':
-            return '<span class="pillEstado estadoPendiente">Pendiente</span>';
-        case 'en_proceso':
-            return '<span class="pillEstado estadoEnProceso">En Proceso</span>';
-        case 'completada':
-            return '<span class="pillEstado estadoFinalizada">Completada</span>';
-        case 'cancelada':
-            return '<span class="pillEstado estadoCancelada">Cancelada</span>';
-        default:
-            return `<span class="pillEstado">${estado}</span>`;
     }
 }
