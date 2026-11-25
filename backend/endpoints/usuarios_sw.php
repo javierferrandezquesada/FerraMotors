@@ -1,0 +1,131 @@
+<?php
+header('Content-Type: application/json; charset=utf-8');
+
+require_once '../config/Conexion.php';
+require_once '../models/Usuario.php';
+require_once '../models/Cliente.php';
+require_once '../models/Mecanico.php';
+
+$contenido = file_get_contents('php://input');
+$datos = json_decode($contenido, true) ?: $_REQUEST;
+
+$accion = $datos['accion'] ?? '';
+$token  = $datos['token'] ?? '';
+
+$usuarioActual = Usuario::getUsuarioByToken($token);
+if (!$usuarioActual) {
+    echo json_encode(['logged' => false, 'success' => false, 'msg' => 'Sesión no válida.']);
+    exit;
+}
+
+if (!in_array($usuarioActual->getRol(), ['oficina', 'administrador'], true)) {
+    echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Sin permiso para gestionar usuarios.']);
+    exit;
+}
+
+$rolesPermitidos = ['cliente', 'oficina', 'mecanico', 'administrador'];
+
+switch ($accion) {
+    case 'listar':
+        try {
+            $buscar = trim($datos['buscar'] ?? '');
+            $lista = Usuario::obtenerUsuarios();
+            $salida = [];
+
+            foreach ($lista as $u) {
+                $fila = [
+                    'id'       => $u->getId(),
+                    'nombre'   => $u->getNombre(),
+                    'email'    => $u->getEmail(),
+                    'telefono' => $u->getTelefono(),
+                    'rol'      => $u->getRol()
+                ];
+
+                if ($buscar === '' ||
+                    stripos($fila['nombre'], $buscar) !== false ||
+                    stripos($fila['email'], $buscar) !== false ||
+                    stripos($fila['rol'], $buscar) !== false) {
+                    $salida[] = $fila;
+                }
+            }
+
+            echo json_encode(['logged' => true, 'success' => true, 'datos' => $salida]);
+        } catch (PDOException $e) {
+            echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error SQL: ' . $e->getMessage()]);
+        }
+        break;
+
+    case 'crear':
+        try {
+            $nombre     = trim($datos['nombre'] ?? '');
+            $email      = trim($datos['email'] ?? '');
+            $telefono   = trim($datos['telefono'] ?? '');
+            $contrasena = $datos['contrasena'] ?? '';
+            $rol        = trim($datos['rol'] ?? 'cliente');
+            $dni        = trim($datos['dni'] ?? '');
+            $especialidad = trim($datos['especialidad'] ?? 'Mecánica General');
+
+            if (empty($nombre) || empty($email) || empty($telefono) || empty($contrasena) || !in_array($rol, $rolesPermitidos, true)) {
+                echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Completa todos los campos y un rol válido.']);
+                exit;
+            }
+
+            if (Usuario::buscarPorEmail($email) !== null) {
+                echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Ese email ya existe.']);
+                exit;
+            }
+
+            $conexion = Conexion::getInstancia()->getConexion();
+            $conexion->beginTransaction();
+
+            $nuevo = new Usuario(null, $nombre, $email, $telefono, $contrasena, $rol);
+            $nuevo->insertarUsuario();
+            $nuevoId = (int)$conexion->lastInsertId();
+
+            if ($rol === 'cliente') {
+                $dniFinal = !empty($dni) ? $dni : ('SIN-DNI-' . $nuevoId);
+                $cliente = new Cliente(null, $nuevoId, $dniFinal);
+                $cliente->insertarCliente();
+            } else if ($rol === 'mecanico') {
+                $stmtMec = $conexion->prepare("INSERT INTO mecanicos (usuario_id, especialidad) VALUES (:uid, :esp)");
+                $stmtMec->execute([':uid' => $nuevoId, ':esp' => $especialidad]);
+            }
+
+            $conexion->commit();
+            echo json_encode(['logged' => true, 'success' => true, 'msg' => 'Usuario creado correctamente.']);
+        } catch (Exception $e) {
+            if (isset($conexion) && $conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error al crear usuario: ' . $e->getMessage()]);
+        }
+        break;
+
+    case 'actualizar_rol':
+        try {
+            $idUsuario    = isset($datos['id']) ? (int)$datos['id'] : 0;
+            $nombre       = trim($datos['nombre'] ?? '');
+            $email        = trim($datos['email'] ?? '');
+            $telefono     = trim($datos['telefono'] ?? '');
+            $rol          = trim($datos['rol'] ?? '');
+            $dni          = trim($datos['dni'] ?? '');
+            $especialidad = trim($datos['especialidad'] ?? 'Mecánica General');
+
+            if ($idUsuario <= 0 || empty($nombre) || empty($email) || empty($telefono) || !in_array($rol, $rolesPermitidos, true)) {
+                echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Datos inválidos para actualizar el usuario.']);
+                exit;
+            }
+
+            $objUsuario = new Usuario($idUsuario, $nombre, $email, $telefono, null, $rol);
+            $objUsuario->actualizarDatosYRol($rol, $dni, $especialidad);
+
+            echo json_encode(['logged' => true, 'success' => true, 'msg' => 'Usuario y rol actualizados correctamente.']);
+        } catch (Exception $e) {
+            echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error al actualizar: ' . $e->getMessage()]);
+        }
+        break;
+
+    default:
+        echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Acción no válida.']);
+        break;
+}

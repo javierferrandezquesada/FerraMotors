@@ -55,49 +55,103 @@ switch ($accion) {
 
     case 'listar':
         try {
-            $filtros = [];
+            $buscar = trim($datos['buscar'] ?? '');
+            $matricula = trim($datos['matricula'] ?? '');
+            $porPagina = isset($datos['por_pagina']) ? max(1, (int)$datos['por_pagina']) : 6;
+            $paginaActual = isset($datos['pagina']) ? max(1, (int)$datos['pagina']) : 1;
+            $offset = ($paginaActual - 1) * $porPagina;
 
-            // Forzamos en el backend que un cliente solo pueda ver sus propios vehículos
+            $conexion = Conexion::getInstancia()->getConexion();
+            $where = "WHERE TRUE";
+            $params = [];
+
             if ($usuario->getRol() === 'cliente') {
-                $filtros['cliente_id'] = $cliente->getClienteId();
+                $where .= " AND v.cliente_id = :cliente_id";
+                $params[':cliente_id'] = $cliente->getClienteId();
             }
 
-            // Filtro opcional por matrícula si se envía
-            if (!empty($datos['matricula'])) {
-                $filtros['matricula'] = trim($datos['matricula']);
+            if ($matricula !== '') {
+                $where .= " AND v.matricula LIKE :matricula";
+                $params[':matricula'] = '%' . $matricula . '%';
             }
 
-            $listaVehiculos = Vehiculo::obtenerVehiculos($filtros);
+            if ($buscar !== '') {
+                $where .= " AND (v.matricula LIKE :buscar OR v.marca LIKE :buscar OR v.modelo LIKE :buscar OR u.nombre LIKE :buscar)";
+                $params[':buscar'] = '%' . $buscar . '%';
+            }
+
+            $sqlCount = "SELECT COUNT(*)
+                         FROM vehiculos v
+                         LEFT JOIN clientes cl ON v.cliente_id = cl.id
+                         LEFT JOIN usuarios u ON cl.usuario_id = u.id
+                         $where";
+            $stmtCount = $conexion->prepare($sqlCount);
+            $stmtCount->execute($params);
+            $totalRegistros = (int)$stmtCount->fetchColumn();
+            $totalPaginas = max(1, (int)ceil($totalRegistros / $porPagina));
+
+            if ($paginaActual > $totalPaginas) {
+                $paginaActual = $totalPaginas;
+                $offset = ($paginaActual - 1) * $porPagina;
+            }
+
+            $sql = "SELECT v.id, v.cliente_id, v.matricula, v.marca, v.modelo, v.anio, v.tipo, u.nombre AS propietario
+                    FROM vehiculos v
+                    LEFT JOIN clientes cl ON v.cliente_id = cl.id
+                    LEFT JOIN usuarios u ON cl.usuario_id = u.id
+                    $where
+                    ORDER BY v.id DESC
+                    LIMIT :limit OFFSET :offset";
+
+            $stmt = $conexion->prepare($sql);
+            foreach ($params as $clave => $valor) {
+                $stmt->bindValue($clave, $valor);
+            }
+            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+
             $vehiculosSalida = [];
+            while ($fila = $stmt->fetch(PDO::FETCH_OBJ)) {
+                $objVehiculo = new Vehiculo(
+                    $fila->id,
+                    $fila->cliente_id,
+                    $fila->matricula,
+                    $fila->marca,
+                    $fila->modelo,
+                    $fila->anio,
+                    $fila->tipo
+                );
 
-            foreach ($listaVehiculos as $v) {
                 $vehiculosSalida[] = [
-                    'id'         => $v->getId(),
-                    'cliente_id' => $v->getClienteId(),
-                    'matricula'  => $v->getMatricula(),
-                    'marca'      => $v->getMarca(),
-                    'modelo'     => $v->getModelo(),
-                    'anio'       => $v->getAnio(),
-                    'tipo'       => $v->getTipo()
+                    'id'          => $objVehiculo->getId(),
+                    'cliente_id'  => $objVehiculo->getClienteId(),
+                    'matricula'   => $objVehiculo->getMatricula(),
+                    'marca'       => $objVehiculo->getMarca(),
+                    'modelo'      => $objVehiculo->getModelo(),
+                    'anio'        => $objVehiculo->getAnio(),
+                    'tipo'        => $objVehiculo->getTipo(),
+                    'propietario' => $fila->propietario ?? 'Sin asignar'
                 ];
             }
 
-            $arraySalida = [
-                'logged'  => true,
-                'success' => true,
-                'msg'     => 'Listado de vehículos obtenido correctamente.',
-                'datos'   => $vehiculosSalida
-            ];
+            echo json_encode([
+                'logged'          => true,
+                'success'         => true,
+                'msg'             => 'Listado de vehículos obtenido correctamente.',
+                'datos'           => $vehiculosSalida,
+                'totalRegistros'  => $totalRegistros,
+                'totalPaginas'    => $totalPaginas,
+                'paginaActual'    => $paginaActual
+            ]);
         } catch (PDOException $e) {
-            $arraySalida = [
+            echo json_encode([
                 'logged'  => true,
                 'success' => false,
                 'msg'     => 'Error SQL al listar vehículos: ' . $e->getMessage()
-            ];
+            ]);
         }
-        echo json_encode($arraySalida);
         break;
-
     case 'registrar':
         try {
             $matricula = strtoupper(trim($datos['matricula'] ?? ''));

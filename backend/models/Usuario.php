@@ -308,4 +308,106 @@ class Usuario {
             ':rol'        => $this->rol
         ]);
     }
+
+    /**
+     * Busca un usuario en la base de datos por su identificador único.
+     *
+     * @param int|string|null $id ID del usuario a consultar.
+     * @return Usuario|null Instancia de Usuario encontrada o null si no existe.
+     * @throws PDOException Si ocurre un error en la consulta SQL.
+     */
+    public static function obtenerUsuarioById($id): ?Usuario {
+        if (empty($id)) {
+            return null;
+        }
+
+        $conexion = Conexion::getInstancia()->getConexion();
+        $sql = "SELECT id, nombre, email, telefono, rol FROM usuarios WHERE id = :id LIMIT 1";
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':id' => $id]);
+        $fila = $stmt->fetch(PDO::FETCH_OBJ);
+
+        if (!$fila) {
+            return null;
+        }
+
+        return new Usuario(
+            $fila->id,
+            $fila->nombre,
+            $fila->email,
+            $fila->telefono,
+            null,
+            $fila->rol
+        );
+    }
+
+    /**
+     * Actualiza los datos básicos y el rol de un usuario dentro de una transacción,
+     * sincronizando su perfil en 'clientes' o 'mecanicos' y eliminando perfiles incompatibles.
+     *
+     * @param string $nuevoRol Rol destino ('cliente', 'mecanico', 'oficina' o 'administrador').
+     * @param string|null $dniCliente DNI a asignar si el rol destino es 'cliente'.
+     * @param string $especialidadMecanico Especialidad por defecto si el rol destino es 'mecanico'.
+     * @return bool True si la transacción se completó correctamente.
+     * @throws Exception Si ocurre un error durante la actualización o la transacción.
+     */
+    public function actualizarDatosYRol(string $nuevoRol, ?string $dniCliente = null, string $especialidadMecanico = 'Mecánica General'): bool {
+        $conexion = Conexion::getInstancia()->getConexion();
+
+        try {
+            $conexion->beginTransaction();
+
+            $sqlUpdate = "UPDATE usuarios
+                          SET nombre = :nombre,
+                              email = :email,
+                              telefono = :telefono,
+                              rol = :rol
+                          WHERE id = :id";
+            $stmtUpdate = $conexion->prepare($sqlUpdate);
+            $stmtUpdate->execute([
+                ':id'       => $this->id,
+                ':nombre'   => $this->nombre,
+                ':email'    => $this->email,
+                ':telefono' => $this->telefono,
+                ':rol'      => $nuevoRol
+            ]);
+
+            if ($nuevoRol === 'cliente') {
+                $conexion->prepare("DELETE FROM mecanicos WHERE usuario_id = :uid")
+                         ->execute([':uid' => $this->id]);
+
+                $stmtCli = $conexion->prepare("SELECT id FROM clientes WHERE usuario_id = :uid LIMIT 1");
+                $stmtCli->execute([':uid' => $this->id]);
+                if (!$stmtCli->fetch()) {
+                    $dniFinal = !empty($dniCliente) ? trim($dniCliente) : ('SIN-DNI-' . $this->id);
+                    $conexion->prepare("INSERT INTO clientes (usuario_id, dni) VALUES (:uid, :dni)")
+                             ->execute([':uid' => $this->id, ':dni' => $dniFinal]);
+                }
+            } else if ($nuevoRol === 'mecanico') {
+                $conexion->prepare("DELETE FROM clientes WHERE usuario_id = :uid")
+                         ->execute([':uid' => $this->id]);
+
+                $stmtMec = $conexion->prepare("SELECT id FROM mecanicos WHERE usuario_id = :uid LIMIT 1");
+                $stmtMec->execute([':uid' => $this->id]);
+                if (!$stmtMec->fetch()) {
+                    $conexion->prepare("INSERT INTO mecanicos (usuario_id, especialidad) VALUES (:uid, :esp)")
+                             ->execute([':uid' => $this->id, ':esp' => $especialidadMecanico]);
+                }
+            } else {
+                $conexion->prepare("DELETE FROM clientes WHERE usuario_id = :uid")
+                         ->execute([':uid' => $this->id]);
+                $conexion->prepare("DELETE FROM mecanicos WHERE usuario_id = :uid")
+                         ->execute([':uid' => $this->id]);
+            }
+
+            $this->rol = $nuevoRol;
+            $conexion->commit();
+            return true;
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
+    }
 }

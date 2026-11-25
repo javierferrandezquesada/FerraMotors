@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FerraMotors - Panel de Oficina</title>
-    <link rel="stylesheet" href="../css/estilos.css?v=2">
+    <link rel="stylesheet" href="../css/estilos.css?v=3">
 </head>
 <body class="cuerpoPanel">
 
@@ -18,8 +18,7 @@
         </div>
 
         <nav class="navegacionPanel">
-            <a href="panelOficina.html" class="itemNavegacion activo">Gestión de Citas</a>
-            <a href="facturasOficina.html" class="itemNavegacion">Facturación</a>
+            <a href="panelOficina.html" class="itemNavegacion activo">Panel Oficina</a>
         </nav>
 
         <div class="badgeUsuario">
@@ -34,123 +33,342 @@
     <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
 
-        <!-- TARJETAS DE RESUMEN DE CITAS -->
-        <section class="gridResumenPanel">
-            <article class="tarjetaResumen resumenPendiente">
-                <span class="etiquetaResumen">Pendientes de Validar</span>
-                <strong class="valorResumen" id="resumenPendientes">0</strong>
-                <span class="subtituloResumen">Solicitudes sin confirmar</span>
-            </article>
-            <article class="tarjetaResumen resumenProceso">
-                <span class="etiquetaResumen">En Proceso</span>
-                <strong class="valorResumen" id="resumenEnProceso">0</strong>
-                <span class="subtituloResumen">Asignadas a mecánico</span>
-            </article>
-            <article class="tarjetaResumen resumenCompletada">
-                <span class="etiquetaResumen">Completadas</span>
-                <strong class="valorResumen" id="resumenCompletadas">0</strong>
-                <span class="subtituloResumen">Reparaciones finalizadas</span>
-            </article>
-            <article class="tarjetaResumen">
-                <span class="etiquetaResumen">Total Solicitudes</span>
-                <strong class="valorResumen" id="resumenTotal">0</strong>
-                <span class="subtituloResumen">Citas en la vista actual</span>
-            </article>
-        </section>
+        <!-- PESTAÑAS DE TRABAJO EN OFICINA -->
+        <div class="barraPestanasPanel">
+            <button type="button" class="botonPestanaPanel activa" id="tabOficinaCitas" onclick="cambiarSeccionOficina('citas')">Citas</button>
+            <button type="button" class="botonPestanaPanel" id="tabOficinaUsuarios" onclick="cambiarSeccionOficina('usuarios')">Usuarios y Roles</button>
+            <button type="button" class="botonPestanaPanel" id="tabOficinaVehiculos" onclick="cambiarSeccionOficina('vehiculos')">Vehículos</button>
+            <button type="button" class="botonPestanaPanel" id="tabOficinaFacturacion" onclick="cambiarSeccionOficina('facturacion')">Facturación</button>
+        </div>
 
-        <!-- PANEL DE GESTIÓN / ASIGNACIÓN DE CITA SELECCIONADA -->
-        <section class="tarjetaPanel oculto" id="seccionGestionCita">
-            <div class="cabeceraTarjeta">
-                <h3>Gestionar Solicitud de Cita #<span id="gestionCitaId">-</span></h3>
-                <div class="accionesCabeceraTarjeta">
-                    <button type="button" class="botonSecundario" id="botonCerrarGestion">Cerrar</button>
+        <!-- ==================================================================
+             SECCIÓN 1: CITAS DEL TALLER
+             ================================================================== -->
+        <div id="seccionOficinaCitas">
+
+            <!-- TARJETAS DE RESUMEN DE CITAS -->
+            <section class="gridResumenPanel">
+                <article class="tarjetaResumen resumenPendiente">
+                    <span class="etiquetaResumen">Pendientes de Validar</span>
+                    <strong class="valorResumen" id="resumenPendientes">0</strong>
+                    <span class="subtituloResumen">Solicitudes sin confirmar</span>
+                </article>
+                <article class="tarjetaResumen resumenProceso">
+                    <span class="etiquetaResumen">En Proceso</span>
+                    <strong class="valorResumen" id="resumenEnProceso">0</strong>
+                    <span class="subtituloResumen">Asignadas a mecánico</span>
+                </article>
+                <article class="tarjetaResumen resumenCompletada">
+                    <span class="etiquetaResumen">Completadas</span>
+                    <strong class="valorResumen" id="resumenCompletadas">0</strong>
+                    <span class="subtituloResumen">Reparaciones finalizadas</span>
+                </article>
+                <article class="tarjetaResumen">
+                    <span class="etiquetaResumen">Total Solicitudes</span>
+                    <strong class="valorResumen" id="resumenTotal">0</strong>
+                    <span class="subtituloResumen">Citas en la vista actual</span>
+                </article>
+            </section>
+
+            <!-- PANEL DE GESTIÓN / ASIGNACIÓN DE CITA SELECCIONADA -->
+            <section class="tarjetaPanel oculto" id="seccionGestionCita">
+                <div class="cabeceraTarjeta">
+                    <h3>Gestionar Solicitud de Cita #<span id="gestionCitaId">-</span></h3>
+                    <div class="accionesCabeceraTarjeta">
+                        <button type="button" class="botonSecundario" id="botonCerrarGestion">Cerrar</button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="infoDetalleCita" id="detalleCitaSeleccionada"></div>
+                <div class="infoDetalleCita" id="detalleCitaSeleccionada"></div>
 
-            <form id="formularioGestionCita" class="formularioPanel">
-                <input type="hidden" id="cita_id">
+                <form id="formularioGestionCita" class="formularioPanel">
+                    <input type="hidden" id="cita_id">
 
-                <div class="filaFormulario">
-                    <div class="grupoFormulario">
-                        <label for="gestion_estado">Estado de la Cita</label>
-                        <select id="gestion_estado" required>
-                            <option value="pendiente">Pendiente</option>
-                            <option value="en_proceso">En Proceso (Aceptada)</option>
-                            <option value="completada">Completada</option>
-                            <option value="cancelada">Cancelada / Rechazada</option>
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="gestion_estado">Estado de la Cita</label>
+                            <select id="gestion_estado" required>
+                                <option value="pendiente">Pendiente</option>
+                                <option value="en_proceso">En Proceso (Aceptada)</option>
+                                <option value="completada">Completada</option>
+                                <option value="cancelada">Cancelada / Rechazada</option>
+                            </select>
+                        </div>
+
+                        <div class="grupoFormulario">
+                            <label for="gestion_mecanico_id">Mecánico Responsable</label>
+                            <select id="gestion_mecanico_id">
+                                <option value="">Sin asignar...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="gestion_fecha">Fecha Definitiva</label>
+                            <input type="date" id="gestion_fecha" required>
+                        </div>
+
+                        <div class="grupoFormulario">
+                            <label for="gestion_hora">Hora Definitiva (tramos de 30 min)</label>
+                            <select id="gestion_hora" required>
+                                <option value="">Selecciona una hora...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" class="botonPrincipal">Guardar Cambios</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- LISTADO GENERAL DE CITAS DEL TALLER -->
+            <section class="tarjetaPanel">
+                <div class="cabeceraTarjeta">
+                    <h3>Solicitudes de Cita del Taller (<span id="contadorCitasOficina">0</span>)</h3>
+                    <div class="accionesCabeceraTarjeta">
+                        <select id="filtroEstadoOficina" class="selectorFiltroPanel" title="Filtrar por estado">
+                            <option value="">Todos los estados</option>
+                            <option value="pendiente">Pendientes</option>
+                            <option value="en_proceso">En Proceso</option>
+                            <option value="completada">Completadas</option>
+                            <option value="cancelada">Canceladas</option>
                         </select>
                     </div>
+                </div>
 
-                    <div class="grupoFormulario">
-                        <label for="gestion_mecanico_id">Mecánico Responsable</label>
-                        <select id="gestion_mecanico_id">
-                            <option value="">Sin asignar...</option>
-                        </select>
+                <div class="tablaContenedor">
+                    <table class="tablaPanel">
+                        <thead>
+                            <tr>
+                                <th>Fecha y Hora</th>
+                                <th>Cliente</th>
+                                <th>Vehículo</th>
+                                <th>Motivo</th>
+                                <th>Mecánico</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoTablaCitasOficina">
+                            <tr>
+                                <td colspan="7">Cargando solicitudes de cita...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ==================================================================
+             SECCIÓN 2: USUARIOS Y ROLES
+             ================================================================== -->
+        <div id="seccionOficinaUsuarios" class="oculto">
+
+            <!-- LISTADO DE USUARIOS -->
+            <section class="tarjetaPanel">
+                <div class="cabeceraTarjeta">
+                    <h3>Usuarios del Sistema (<span id="contadorUsuariosOficina">0</span>)</h3>
+                    <!-- Buscador de Usuarios -->
+                    <div class="accionesCabeceraTarjeta">
+                        <input type="text" id="buscarUsuarioOficina" class="inputBuscadorPanel" placeholder="Buscar nombre, email o rol...">
                     </div>
                 </div>
 
-                <div class="filaFormulario">
-                    <div class="grupoFormulario">
-                        <label for="gestion_fecha">Fecha Definitiva</label>
-                        <input type="date" id="gestion_fecha" required>
+                <div class="tablaContenedor">
+                    <table class="tablaPanel">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Email</th>
+                                <th>Teléfono</th>
+                                <th>Rol</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoTablaUsuariosOficina">
+                            <tr>
+                                <td colspan="6">Cargando usuarios...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <button type="button" class="botonSecundario" id="btnMostrarCrearUsuario" onclick="toggleCrearUsuarioOficina()">Añadir usuario</button>
+                </div>
+            </section>
+
+            <!-- CREAR NUEVO USUARIO -->
+            <section class="tarjetaPanel oculto" id="seccionCrearUsuarioOficina">
+                <div class="cabeceraTarjeta">
+                    <h3>Crear Nuevo Usuario</h3>
+                    <div class="accionesCabeceraTarjeta">
+                        <button type="button" class="botonSecundario" onclick="toggleCrearUsuarioOficina(false)">Cerrar</button>
+                    </div>
+                </div>
+
+                <form id="formularioCrearUsuarioOficina" class="formularioPanel">
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_nombre">Nombre completo</label>
+                            <input type="text" id="nuevo_usuario_nombre" required>
+                        </div>
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_email">Correo electrónico</label>
+                            <input type="email" id="nuevo_usuario_email" required>
+                        </div>
                     </div>
 
-                    <div class="grupoFormulario">
-                        <label for="gestion_hora">Hora Definitiva (tramos de 30 min)</label>
-                        <select id="gestion_hora" required>
-                            <option value="">Selecciona una hora...</option>
-                        </select>
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_telefono">Teléfono</label>
+                            <input type="text" id="nuevo_usuario_telefono" required>
+                        </div>
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_contrasena">Contraseña</label>
+                            <input type="password" id="nuevo_usuario_contrasena" required>
+                        </div>
+                    </div>
+
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_rol">Rol</label>
+                            <select id="nuevo_usuario_rol" required>
+                                <option value="cliente">Cliente</option>
+                                <option value="mecanico">Mecánico</option>
+                                <option value="oficina">Oficina</option>
+                                <option value="administrador">Administrador</option>
+                            </select>
+                        </div>
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_dni">DNI (si es cliente)</label>
+                            <input type="text" id="nuevo_usuario_dni" placeholder="Ej. 12345678A">
+                        </div>
+                    </div>
+
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="nuevo_usuario_especialidad">Especialidad (si es mecánico)</label>
+                            <input type="text" id="nuevo_usuario_especialidad" value="Mecánica General">
+                        </div>
+                    </div>
+
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" class="botonPrincipal">Crear Usuario</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- EDITAR DATOS Y ROL DE USUARIO SELECCIONADO -->
+            <section class="tarjetaPanel oculto" id="seccionEditarUsuarioOficina">
+                <div class="cabeceraTarjeta">
+                    <h3>Editar Usuario #<span id="edit_usuario_id_texto">-</span></h3>
+                    <div class="accionesCabeceraTarjeta">
+                        <button type="button" class="botonSecundario" onclick="cerrarEditarUsuarioOficina()">Cerrar</button>
                     </div>
                 </div>
 
-                <div class="accionesFormularioPanel">
-                    <button type="submit" class="botonPrincipal">Guardar Cambios</button>
-                </div>
-            </form>
-        </section>
+                <form id="formularioEditarUsuarioOficina" class="formularioPanel">
+                    <input type="hidden" id="edit_usuario_id">
 
-        <!-- LISTADO GENERAL DE CITAS DEL TALLER -->
-        <section class="tarjetaPanel">
-            <div class="cabeceraTarjeta">
-                <h3>Solicitudes de Cita del Taller (<span id="contadorCitasOficina">0</span>)</h3>
-                <div class="accionesCabeceraTarjeta">
-                    <select id="filtroEstadoOficina" class="selectorFiltroPanel" title="Filtrar por estado">
-                        <option value="">Todos los estados</option>
-                        <option value="pendiente">Pendientes</option>
-                        <option value="en_proceso">En Proceso</option>
-                        <option value="completada">Completadas</option>
-                        <option value="cancelada">Canceladas</option>
-                    </select>
-                </div>
-            </div>
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="edit_usuario_nombre">Nombre completo</label>
+                            <input type="text" id="edit_usuario_nombre" required>
+                        </div>
+                        <div class="grupoFormulario">
+                            <label for="edit_usuario_email">Correo electrónico</label>
+                            <input type="email" id="edit_usuario_email" required>
+                        </div>
+                    </div>
 
-            <div class="tablaContenedor">
-                <table class="tablaPanel">
-                    <thead>
-                        <tr>
-                            <th>Fecha y Hora</th>
-                            <th>Cliente</th>
-                            <th>Vehículo</th>
-                            <th>Motivo</th>
-                            <th>Mecánico</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="cuerpoTablaCitasOficina">
-                        <tr>
-                            <td colspan="7">Cargando solicitudes de cita...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="edit_usuario_telefono">Teléfono</label>
+                            <input type="text" id="edit_usuario_telefono" required>
+                        </div>
+                        <div class="grupoFormulario">
+                            <label for="edit_usuario_rol">Rol</label>
+                            <select id="edit_usuario_rol" required>
+                                <option value="cliente">Cliente</option>
+                                <option value="mecanico">Mecánico</option>
+                                <option value="oficina">Oficina</option>
+                                <option value="administrador">Administrador</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="filaFormulario">
+                        <div class="grupoFormulario">
+                            <label for="edit_usuario_dni">DNI (si pasa a cliente)</label>
+                            <input type="text" id="edit_usuario_dni" placeholder="Opcional">
+                        </div>
+                        <div class="grupoFormulario">
+                            <label for="edit_usuario_especialidad">Especialidad (si pasa a mecánico)</label>
+                            <input type="text" id="edit_usuario_especialidad" value="Mecánica General">
+                        </div>
+                    </div>
+
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" class="botonPrincipal">Guardar Cambios</button>
+                    </div>
+                </form>
+            </section>
+
+        </div>
+
+        <!-- ==================================================================
+             SECCIÓN 3: VEHÍCULOS (CON BUSCADOR Y PAGINACIÓN EN PHP)
+             ================================================================== -->
+        <div id="seccionOficinaVehiculos" class="oculto">
+
+            <section class="tarjetaPanel">
+                <div class="cabeceraTarjeta">
+                    <h3>Vehículos Registrados (<span id="contadorVehiculosOficina">0</span>)</h3>
+                    <!-- Buscador de Vehículos -->
+                    <div class="accionesCabeceraTarjeta">
+                        <input type="text" id="buscarVehiculoOficina" class="inputBuscadorPanel" placeholder="Buscar matrícula, marca, modelo o cliente...">
+                        <button type="button" class="botonSecundario" id="btnBuscarVehiculosOficina">Buscar</button>
+                    </div>
+                </div>
+
+                <div class="tablaContenedor">
+                    <table class="tablaPanel">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Matrícula</th>
+                                <th>Vehículo</th>
+                                <th>Año</th>
+                                <th>Tipo</th>
+                                <th>Propietario</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoTablaVehiculosOficina">
+                            <tr>
+                                <td colspan="6">Cargando vehículos...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="paginacionVehiculosOficina" style="margin-top: 1rem;"></div>
+            </section>
+
+        </div>
+
+        <div id="seccionOficinaFacturacion" class="oculto">
+            <iframe id="iframeFacturacion" src="facturasOficina.html" style="width: 100%; min-height: 900px; border: none; border-radius: 10px;"></iframe>
+        </div>
 
     </main>
 
     <script src="../js/auth.js"></script>
+    <script src="../js/componentes.js"></script>
     <script src="../js/panelOficina.js"></script>
 </body>
 </html>

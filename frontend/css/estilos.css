@@ -1187,3 +1187,62 @@ input:-webkit-autofill:active {
         padding: 0 !important;
     }
 }
+
+/* ==========================================================================
+   8. PESTAÑAS DE PANEL Y BUSCADORES DE TABLA
+   ========================================================================== */
+.barraPestanasPanel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.botonPestanaPanel {
+    width: auto;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 0.35rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.botonPestanaPanel:hover,
+.botonPestanaPanel:focus {
+    background-color: var(--accent-red);
+    border-color: var(--accent-red);
+    color: var(--text-light);
+    outline: none;
+}
+
+.inputBuscadorPanel {
+    width: 210px;
+    max-width: 100%;
+    padding: 0.38rem 0.75rem;
+    background-color: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-light);
+    font-size: 0.8rem;
+    outline: none;
+}
+
+.inputBuscadorPanel:focus {
+    border-color: var(--accent-red);
+}
+
+.cabeceraTarjeta .botonSecundario,
+.cabeceraTarjeta .botonPrincipal,
+.tablaPanel .botonSecundario {
+    width: auto;
+    margin-top: 0;
+}
+
+@media (max-width: 768px) {
+    .inputBuscadorPanel {
+        width: 100%;
+    }
+}
