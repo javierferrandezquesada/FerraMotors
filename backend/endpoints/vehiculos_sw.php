@@ -50,13 +50,18 @@ $arraySalida = [];
 
 switch ($accion) {
 
-    // Lista vehículos con búsqueda y paginación; si es cliente limita a sus vehículos
+    // Lista usuarios aplicando búsqueda opcional y paginación cada 5 registros
+    // Lista vehículos aplicando búsqueda opcional y paginación cada 5 registros
     case 'listar':
         try {
             $buscar = trim($datos['buscar'] ?? '');
             $matricula = trim($datos['matricula'] ?? '');
-            $porPagina = isset($datos['por_pagina']) ? max(1, (int)$datos['por_pagina']) : 6;
-            $paginaActual = isset($datos['pagina']) ? max(1, (int)$datos['pagina']) : 1;
+
+            $porPagina = 5;
+            $paginaActual = isset($datos['pagina']) ? (int)$datos['pagina'] : 1;
+            if ($paginaActual < 1) {
+                $paginaActual = 1;
+            }
             $offset = ($paginaActual - 1) * $porPagina;
 
             $conexion = Conexion::getInstancia()->getConexion();
@@ -93,50 +98,51 @@ switch ($accion) {
                 $offset = ($paginaActual - 1) * $porPagina;
             }
 
-            $sql = "SELECT v.id, v.cliente_id, v.matricula, v.marca, v.modelo, v.anio, v.tipo, u.nombre AS propietario
+            $sql = "SELECT v.id, v.cliente_id, v.matricula, v.marca, v.modelo, v.anio, v.tipo
                     FROM vehiculos v
                     LEFT JOIN clientes cl ON v.cliente_id = cl.id
                     LEFT JOIN usuarios u ON cl.usuario_id = u.id
                     $where
                     ORDER BY v.id DESC
                     LIMIT :limit OFFSET :offset";
-
             $stmt = $conexion->prepare($sql);
-            foreach ($params as $clave => $valor) {
-                $stmt->bindValue($clave, $valor);
+            foreach ($params as $key => $val) {
+                $stmt->bindValue($key, $val);
             }
             $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
             $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
             $stmt->execute();
 
+            $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $vehiculosSalida = [];
-            while ($fila = $stmt->fetch(PDO::FETCH_OBJ)) {
-                $objVehiculo = new Vehiculo(
-                    $fila->id,
-                    $fila->cliente_id,
-                    $fila->matricula,
-                    $fila->marca,
-                    $fila->modelo,
-                    $fila->anio,
-                    $fila->tipo
+
+            foreach ($filas as $fila) {
+                $v = new Vehiculo(
+                    $fila['id'],
+                    $fila['cliente_id'],
+                    $fila['matricula'],
+                    $fila['marca'],
+                    $fila['modelo'],
+                    $fila['anio'],
+                    $fila['tipo']
                 );
+                $propietario = $v->getCliente();
 
                 $vehiculosSalida[] = [
-                    'id'          => $objVehiculo->getId(),
-                    'cliente_id'  => $objVehiculo->getClienteId(),
-                    'matricula'   => $objVehiculo->getMatricula(),
-                    'marca'       => $objVehiculo->getMarca(),
-                    'modelo'      => $objVehiculo->getModelo(),
-                    'anio'        => $objVehiculo->getAnio(),
-                    'tipo'        => $objVehiculo->getTipo(),
-                    'propietario' => $fila->propietario ?? 'Sin asignar'
+                    'id'          => $v->getId(),
+                    'cliente_id'  => $v->getClienteId(),
+                    'matricula'   => $v->getMatricula(),
+                    'marca'       => $v->getMarca(),
+                    'modelo'      => $v->getModelo(),
+                    'anio'        => $v->getAnio(),
+                    'tipo'        => $v->getTipo(),
+                    'propietario' => $propietario ? $propietario->getNombre() : 'Sin asignar'
                 ];
             }
 
             echo json_encode([
                 'logged'         => true,
                 'success'        => true,
-                'msg'            => 'Listado de vehículos obtenido correctamente.',
                 'datos'          => $vehiculosSalida,
                 'totalRegistros' => $totalRegistros,
                 'totalPaginas'   => $totalPaginas,
@@ -150,7 +156,7 @@ switch ($accion) {
             ]);
         }
         break;
-
+        
     // Registra un vehículo comprobando matrícula única y asignando propietario según rol
     case 'registrar':
         try {

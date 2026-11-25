@@ -5,6 +5,8 @@ const URL_VEHICULOS_OFICINA_SW = '../../backend/endpoints/vehiculos_sw.php';
 let citasCargadas = [];
 let mecanicosDisponibles = [];
 let usuariosCargados = [];
+let paginaCitasActual = 1;
+let paginaUsuariosActual = 1;
 let paginaVehiculosActual = 1;
 
 function adaptarIframeFacturacion() {
@@ -35,11 +37,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     adaptarIframeFacturacion();
     await cargarMecanicos();
-    await cargarCitasOficina();
+    await cargarCitasOficina(1);
 
     const filtroEstado = document.getElementById('filtroEstadoOficina');
     if (filtroEstado) {
-        filtroEstado.addEventListener('change', cargarCitasOficina);
+        filtroEstado.addEventListener('change', () => {
+            paginaCitasActual = 1;
+            cargarCitasOficina(1);
+        });
     }
 
     const inputFecha = document.getElementById('gestion_fecha');
@@ -81,7 +86,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const inputBuscarUsuario = document.getElementById('buscarUsuarioOficina');
     if (inputBuscarUsuario) {
-        inputBuscarUsuario.addEventListener('input', cargarUsuariosOficina);
+        inputBuscarUsuario.addEventListener('input', () => {
+            paginaUsuariosActual = 1;
+            cargarUsuariosOficina(1);
+        });
     }
 
     const btnBuscarVehiculos = document.getElementById('btnBuscarVehiculosOficina');
@@ -128,18 +136,18 @@ async function cambiarSeccionOficina(seccion) {
     pestanas[activa]?.classList.add('activa');
 
     if (activa === 'usuarios') {
-        await cargarUsuariosOficina();
+        await cargarUsuariosOficina(paginaUsuariosActual);
     } else if (activa === 'vehiculos') {
         await cargarVehiculosOficina(paginaVehiculosActual);
     } else if (activa === 'facturacion') {
         adaptarIframeFacturacion();
     } else {
-        await cargarCitasOficina();
+        await cargarCitasOficina(paginaCitasActual);
     }
 }
 
 // ============================================================================
-// CITAS
+// CITAS (PAGINACIÓN EN PHP CADA 5 REGISTROS)
 // ============================================================================
 async function cargarMecanicos() {
     const selectMecanico = document.getElementById('gestion_mecanico_id');
@@ -161,11 +169,16 @@ async function cargarMecanicos() {
     });
 }
 
-async function cargarCitasOficina() {
+async function cargarCitasOficina(pagina = 1) {
+    paginaCitasActual = pagina;
     const filtroEstado = document.getElementById('filtroEstadoOficina').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaCitasOficina');
+    const divPaginacion = document.getElementById('paginacionCitasOficina');
 
-    const payload = { accion: 'listar' };
+    const payload = {
+        accion: 'listar',
+        pagina: paginaCitasActual
+    };
     if (filtroEstado) {
         payload.estado = filtroEstado;
     }
@@ -177,16 +190,19 @@ async function cargarCitasOficina() {
     }
 
     citasCargadas = respuesta.datos || [];
-    actualizarResumenCitas(citasCargadas);
+    actualizarResumenCitas(respuesta.resumen, respuesta.totalRegistros ?? citasCargadas.length);
     renderizarTablaCitasOficina(citasCargadas);
+    pintarBotonesPaginacion(divPaginacion, respuesta.paginaActual, respuesta.totalPaginas, 'cargarCitasOficina');
 }
 
-function actualizarResumenCitas(citas) {
-    document.getElementById('resumenPendientes').textContent = citas.filter((c) => c.estado === 'pendiente').length;
-    document.getElementById('resumenEnProceso').textContent = citas.filter((c) => c.estado === 'en_proceso').length;
-    document.getElementById('resumenCompletadas').textContent = citas.filter((c) => c.estado === 'completada').length;
-    document.getElementById('resumenTotal').textContent = citas.length;
-    document.getElementById('contadorCitasOficina').textContent = citas.length;
+function actualizarResumenCitas(resumen, totalFiltrado) {
+    if (resumen) {
+        document.getElementById('resumenPendientes').textContent = resumen.pendiente ?? 0;
+        document.getElementById('resumenEnProceso').textContent = resumen.en_proceso ?? 0;
+        document.getElementById('resumenCompletadas').textContent = resumen.completada ?? 0;
+        document.getElementById('resumenTotal').textContent = totalFiltrado;
+    }
+    document.getElementById('contadorCitasOficina').textContent = totalFiltrado;
 }
 
 function renderizarTablaCitasOficina(citas) {
@@ -287,7 +303,7 @@ async function guardarGestionCita() {
     if (respuesta && respuesta.success) {
         alert(respuesta.msg);
         cerrarPanelGestion();
-        await cargarCitasOficina();
+        await cargarCitasOficina(paginaCitasActual);
     } else {
         alert(respuesta?.msg || 'No se pudo actualizar la cita.');
     }
@@ -336,15 +352,18 @@ async function actualizarHorasDisponiblesOficina(fecha, horaPreseleccionada = nu
 }
 
 // ============================================================================
-// USUARIOS Y ROLES
+// USUARIOS Y ROLES (PAGINACIÓN EN PHP CADA 5 REGISTROS)
 // ============================================================================
-async function cargarUsuariosOficina() {
+async function cargarUsuariosOficina(pagina = 1) {
+    paginaUsuariosActual = pagina;
     const buscar = document.getElementById('buscarUsuarioOficina').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaUsuariosOficina');
+    const divPaginacion = document.getElementById('paginacionUsuariosOficina');
 
     const respuesta = await peticionAPI(URL_USUARIOS_OFICINA_SW, {
         accion: 'listar',
-        buscar: buscar
+        buscar: buscar,
+        pagina: paginaUsuariosActual
     });
 
     if (!respuesta || !respuesta.success) {
@@ -353,10 +372,11 @@ async function cargarUsuariosOficina() {
     }
 
     usuariosCargados = respuesta.datos || [];
-    document.getElementById('contadorUsuariosOficina').textContent = usuariosCargados.length;
+    document.getElementById('contadorUsuariosOficina').textContent = respuesta.totalRegistros ?? usuariosCargados.length;
 
     if (usuariosCargados.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="6">No se encontraron usuarios.</td></tr>';
+        if (divPaginacion) divPaginacion.innerHTML = '';
         return;
     }
 
@@ -375,6 +395,8 @@ async function cargarUsuariosOficina() {
         `;
         cuerpoTabla.appendChild(fila);
     });
+
+    pintarBotonesPaginacion(divPaginacion, respuesta.paginaActual, respuesta.totalPaginas, 'cargarUsuariosOficina');
 }
 
 async function crearUsuarioOficina() {
@@ -394,7 +416,7 @@ async function crearUsuarioOficina() {
         alert(respuesta.msg);
         document.getElementById('formularioCrearUsuarioOficina').reset();
         toggleCrearUsuarioOficina(false);
-        await cargarUsuariosOficina();
+        await cargarUsuariosOficina(paginaUsuariosActual);
         await cargarMecanicos();
     } else {
         alert(respuesta?.msg || 'No se pudo crear el usuario.');
@@ -440,7 +462,7 @@ async function guardarEdicionUsuarioOficina() {
     if (respuesta && respuesta.success) {
         alert(respuesta.msg);
         cerrarEditarUsuarioOficina();
-        await cargarUsuariosOficina();
+        await cargarUsuariosOficina(paginaUsuariosActual);
         await cargarMecanicos();
     } else {
         alert(respuesta?.msg || 'No se pudo actualizar el usuario.');
@@ -462,7 +484,7 @@ function toggleCrearUsuarioOficina(forzarEstado = null) {
 }
 
 // ============================================================================
-// VEHÍCULOS (BUSCADOR Y PAGINACIÓN DESDE PHP)
+// VEHÍCULOS (BUSCADOR Y PAGINACIÓN EN PHP CADA 5 REGISTROS)
 // ============================================================================
 async function cargarVehiculosOficina(pagina = 1) {
     paginaVehiculosActual = pagina;
@@ -473,8 +495,7 @@ async function cargarVehiculosOficina(pagina = 1) {
     const respuesta = await peticionAPI(URL_VEHICULOS_OFICINA_SW, {
         accion: 'listar',
         buscar: buscar,
-        pagina: paginaVehiculosActual,
-        por_pagina: 6
+        pagina: paginaVehiculosActual
     });
 
     if (!respuesta || !respuesta.success) {
@@ -487,7 +508,7 @@ async function cargarVehiculosOficina(pagina = 1) {
 
     if (vehiculos.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="6">No se encontraron vehículos.</td></tr>';
-        divPaginacion.innerHTML = '';
+        if (divPaginacion) divPaginacion.innerHTML = '';
         return;
     }
 
@@ -505,20 +526,38 @@ async function cargarVehiculosOficina(pagina = 1) {
         cuerpoTabla.appendChild(fila);
     });
 
-    pintarBotonesPaginacion(divPaginacion, respuesta.paginaActual, respuesta.totalPaginas);
+    pintarBotonesPaginacion(divPaginacion, respuesta.paginaActual, respuesta.totalPaginas, 'cargarVehiculosOficina');
 }
 
-function pintarBotonesPaginacion(contenedor, paginaActual, totalPaginas) {
-    if (!contenedor || totalPaginas <= 1) {
-        if (contenedor) contenedor.innerHTML = '';
-        return;
+// ============================================================================
+// BARRA DE PAGINACIÓN COMÚN (SIEMPRE VISIBLE CON « ‹ 1 2 › »)
+// ============================================================================
+function pintarBotonesPaginacion(contenedor, paginaActual, totalPaginas, funcionCallback) {
+    if (!contenedor) return;
+
+    const total = Math.max(1, Number(totalPaginas) || 1);
+    const actual = Math.min(Math.max(1, Number(paginaActual) || 1), total);
+    const estiloBtn = 'width: auto; margin-top: 0; padding: 0.4rem 0.75rem;';
+    const estiloDisabled = `${estiloBtn} opacity: 0.45; cursor: not-allowed;`;
+
+    let html = '<div class="paginacion" style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">';
+
+    // Primera (<<) y Anterior (<)
+    html += `<button type="button" class="botonSecundario" style="${actual <= 1 ? estiloDisabled : estiloBtn}" ${actual <= 1 ? 'disabled' : ''} onclick="${funcionCallback}(1)" title="Primera página">&laquo;</button>`;
+    html += `<button type="button" class="botonSecundario" style="${actual <= 1 ? estiloDisabled : estiloBtn}" ${actual <= 1 ? 'disabled' : ''} onclick="${funcionCallback}(${actual - 1})" title="Anterior">&lsaquo;</button>`;
+
+    // Números de página (marcando la actual en rojo con botonPrincipal)
+    for (let i = 1; i <= total; i++) {
+        const clase = i === actual ? 'botonPrincipal' : 'botonSecundario';
+        html += `<button type="button" class="${clase}" style="${estiloBtn}" onclick="${funcionCallback}(${i})">${i}</button>`;
     }
 
-    let html = '<div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">';
-    for (let i = 1; i <= totalPaginas; i++) {
-        const clase = i === paginaActual ? 'botonPrincipal' : 'botonSecundario';
-        html += `<button type="button" class="${clase}" style="width: auto; margin-top: 0; padding: 0.45rem 0.85rem;" onclick="cargarVehiculosOficina(${i})">${i}</button>`;
-    }
+    // Siguiente (>) y Última (>>)
+    html += `<button type="button" class="botonSecundario" style="${actual >= total ? estiloDisabled : estiloBtn}" ${actual >= total ? 'disabled' : ''} onclick="${funcionCallback}(${actual + 1})" title="Siguiente">&rsaquo;</button>`;
+    html += `<button type="button" class="botonSecundario" style="${actual >= total ? estiloDisabled : estiloBtn}" ${actual >= total ? 'disabled' : ''} onclick="${funcionCallback}(${total})" title="Última página">&raquo;</button>`;
+
+    html += `<span style="margin-left: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">Página ${actual} de ${total}</span>`;
     html += '</div>';
+
     contenedor.innerHTML = html;
 }

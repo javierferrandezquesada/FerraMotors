@@ -40,32 +40,55 @@ switch ($accion) {
     case 'listar':
         try {
             $buscar = trim($datos['buscar'] ?? '');
-            $lista = Usuario::obtenerUsuarios();
-            $salida = [];
 
-            foreach ($lista as $u) {
-                $fila = [
-                    'id'       => $u->getId(),
-                    'nombre'   => $u->getNombre(),
-                    'email'    => $u->getEmail(),
-                    'telefono' => $u->getTelefono(),
-                    'rol'      => $u->getRol()
-                ];
+            $porPagina = 5;
+            $paginaActual = isset($datos['pagina']) ? (int)$datos['pagina'] : 1;
+            if ($paginaActual < 1) {
+                $paginaActual = 1;
+            }
+            $offset = ($paginaActual - 1) * $porPagina;
 
-                if ($buscar === '' ||
-                    stripos($fila['nombre'], $buscar) !== false ||
-                    stripos($fila['email'], $buscar) !== false ||
-                    stripos($fila['rol'], $buscar) !== false) {
-                    $salida[] = $fila;
-                }
+            $conexion = Conexion::getInstancia()->getConexion();
+            $where = "WHERE TRUE";
+            $params = [];
+
+            if ($buscar !== '') {
+                $where .= " AND (nombre LIKE :buscar OR email LIKE :buscar OR rol LIKE :buscar)";
+                $params[':buscar'] = '%' . $buscar . '%';
             }
 
-            echo json_encode(['logged' => true, 'success' => true, 'datos' => $salida]);
+            $stmtCount = $conexion->prepare("SELECT COUNT(*) FROM usuarios $where");
+            $stmtCount->execute($params);
+            $totalRegistros = (int)$stmtCount->fetchColumn();
+            $totalPaginas = ceil($totalRegistros / $porPagina);
+
+            $sql = "SELECT id, nombre, email, telefono, rol
+                    FROM usuarios
+                    $where
+                    ORDER BY id ASC
+                    LIMIT :limit OFFSET :offset";
+            $stmt = $conexion->prepare($sql);
+            foreach ($params as $key => $val) {
+                $stmt->bindValue($key, $val);
+            }
+            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $salida = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            echo json_encode([
+                'logged'         => true,
+                'success'        => true,
+                'datos'          => $salida,
+                'totalRegistros' => $totalRegistros,
+                'totalPaginas'   => $totalPaginas,
+                'paginaActual'   => $paginaActual
+            ]);
         } catch (PDOException $e) {
             echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error SQL: ' . $e->getMessage()]);
         }
         break;
-
     // Crea un usuario y su fila asociada en clientes o mecanicos dentro de una transacción
     case 'crear':
         try {

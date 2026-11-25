@@ -28,7 +28,7 @@ async function hacerRegistro() {
         telefono: telefono.value,
         dni: dni.value,
         contrasena: contrasena.value
-    });
+    }, false);
 
     if (resultado && resultado.success) {
         localStorage.setItem('auth_token', resultado.datos.token);

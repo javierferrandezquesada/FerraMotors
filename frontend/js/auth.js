@@ -13,30 +13,29 @@ function expulsarALogin() {
     window.location.href = 'login.html';
 }
 
-// Wrapper genérico para peticiones POST JSON enviando siempre el token
-async function peticionAPI(urlEndpoint, payload = {}) {
+// Wrapper genérico para peticiones POST JSON enviando el token cuando la ruta es privada
+async function peticionAPI(urlEndpoint, payload = {}, requiereToken = true) {
     const token = obtenerToken();
 
-    if (!token) {
+    if (requiereToken && !token) {
         expulsarALogin();
         return { logged: false, success: false, msg: 'No hay token activo.' };
     }
+
+    const cuerpoPeticion = token ? { ...payload, token: token } : payload;
 
     const respuesta = await fetch(urlEndpoint, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-            ...payload,
-            token: token
-        })
+        body: JSON.stringify(cuerpoPeticion)
     });
 
     const data = await respuesta.json();
 
-    // Si el backend indica que la sesión no es válida, redirigir al login
-    if (data.logged === false) {
+    // Si el backend indica que la sesión no es válida en una ruta privada, redirigir al login
+    if (requiereToken && data.logged === false) {
         expulsarALogin();
     }
 

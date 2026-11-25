@@ -65,21 +65,80 @@ $arraySalida = [];
 switch ($accion) {
 
     // Lista citas filtradas según rol (cliente: las suyas; mecánico: las asignadas; oficina/admin: todas)
+    // Lista citas filtradas según rol con paginación en PHP cada 5 registros
     case 'listar':
         try {
-            $filtros = [];
+            $conexion = Conexion::getInstancia()->getConexion();$where = "WHERE TRUE";
+            $params = [];
 
-            if ($usuario->getRol() === 'cliente') {
-                $filtros['cliente_id'] = $cliente->getClienteId();
-            } else if ($usuario->getRol() === 'mecanico') {
-                $filtros['mecanico_id'] = $mecanico->getId();
+            if ($usuario->getRol() === 'cliente') {$where .= " AND v.cliente_id = :cliente_id";
+                $params[':cliente_id'] =$cliente->getClienteId();
+            } else if ($usuario->getRol() === 'mecanico') {$where .= " AND c.mecanico_id = :mecanico_id";
+                $params[':mecanico_id'] =$mecanico->getId();
             }
 
-            if (!empty($datos['estado'])) {
-                $filtros['estado'] = trim($datos['estado']);
+            // Resumen global de estados antes de aplicar el filtro de estado o paginación
+            $sqlResumen = "SELECT c.estado, COUNT(*) AS total
+                           FROM citas c
+                           LEFT JOIN vehiculos v ON c.vehiculo_id = v.id
+                           $where
+                           GROUP BY c.estado";
+            $stmtRes =$conexion->prepare($sqlResumen);$stmtRes->execute($params);$resumen = ['pendiente' => 0, 'en_proceso' => 0, 'completada' => 0, 'cancelada' => 0, 'total' => 0];
+            while ($rowRes =$stmtRes->fetch(PDO::FETCH_ASSOC)) {
+                $est =$rowRes['estado'];
+                $cant = (int)$rowRes['total'];
+                if (isset($resumen[$est])) {$resumen[$est] =$cant;
+                }
+                $resumen['total'] +=$cant;
             }
 
-            $listaCitas = Cita::obtenerCitas($filtros);
+            if (!empty($datos['estado'])) {$where .= " AND c.estado = :estado";
+                $params[':estado'] = trim($datos['estado']);
+            }
+
+            $sqlCount = "SELECT COUNT(*)
+                         FROM citas c
+                         LEFT JOIN vehiculos v ON c.vehiculo_id = v.id
+                         $where";
+            $stmtCount = $conexion->prepare($sqlCount);
+            $stmtCount->execute($params);
+            $totalRegistros = (int)$stmtCount->fetchColumn();
+
+            $porPagina = 5;
+            $paginaActual = isset($datos['pagina']) ? (int)$datos['pagina'] : 1;
+            if ($paginaActual < 1) {
+                $paginaActual = 1; }$totalPaginas = max(1, (int)ceil($totalRegistros / $porPagina));
+            if ($paginaActual >$totalPaginas) {
+                $paginaActual =$totalPaginas;
+            }
+            $offset = ($paginaActual - 1) *$porPagina;
+
+            $sql = "SELECT c.id, c.vehiculo_id, c.mecanico_id, c.fecha_hora, c.motivo, c.horas_trabajo, c.estado
+                    FROM citas c
+                    LEFT JOIN vehiculos v ON c.vehiculo_id = v.id
+                    $where
+                    ORDER BY c.fecha_hora DESC";
+
+            if (isset($datos['pagina'])) {$sql .= " LIMIT :limit OFFSET :offset";
+            }
+
+            $stmt = $conexion->prepare($sql);
+            foreach ($params as$key => $val) {$stmt->bindValue($key,$val);
+            }
+            if (isset($datos['pagina'])) {
+                $stmt->bindValue(':limit',$porPagina, PDO::PARAM_INT);
+                $stmt->bindValue(':offset',$offset, PDO::PARAM_INT);
+            }
+            $stmt->execute();
+
+            $listaCitas = [];
+            while ($fila =$stmt->fetch(PDO::FETCH_OBJ)) {
+                $listaCitas[] = new Cita($fila->id,
+                    $fila->vehiculo_id,$fila->mecanico_id,
+                    $fila->fecha_hora,$fila->motivo,
+                    $fila->horas_trabajo,$fila->estado
+                );
+            }
 
             $filtrosVehiculos = ($usuario->getRol() === 'cliente')
                 ? ['cliente_id' => $cliente->getClienteId()]
@@ -87,7 +146,7 @@ switch ($accion) {
             $listaVehiculos = Vehiculo::obtenerVehiculos($filtrosVehiculos);
 
             $mapaVehiculos = [];
-            foreach ($listaVehiculos as $v) {
+            foreach ($listaVehiculos as$v) {
                 $mapaVehiculos[$v->getId()] = [
                     'matricula' => $v->getMatricula(),
                     'marca'     => $v->getMarca(),
@@ -97,9 +156,8 @@ switch ($accion) {
                 ];
             }
 
-            $listaClientes = Cliente::obtenerClientes();
-            $clientesPorId = [];
-            foreach ($listaClientes as $cl) {
+            $listaClientes = Cliente::obtenerClientes();$clientesPorId = [];
+            foreach ($listaClientes as$cl) {
                 $clientesPorId[$cl->getClienteId()] = [
                     'nombre'   => $cl->getNombre(),
                     'telefono' => $cl->getTelefono(),
@@ -108,13 +166,12 @@ switch ($accion) {
             }
 
             $mapaClientes = [];
-            foreach ($listaVehiculos as $v) {
+            foreach ($listaVehiculos as$v) {
                 $mapaClientes[$v->getId()] = $clientesPorId[$v->getClienteId()] ?? null;
             }
 
-            $listaMecanicos = Mecanico::obtenerMecanicos();
-            $mapaMecanicos = [];
-            foreach ($listaMecanicos as $m) {
+            $listaMecanicos = Mecanico::obtenerMecanicos();$mapaMecanicos = [];
+            foreach ($listaMecanicos as$m) {
                 $mapaMecanicos[$m->getId()] = [
                     'nombre'       => $m->getNombre(),
                     'especialidad' => $m->getEspecialidad()
@@ -122,16 +179,15 @@ switch ($accion) {
             }
 
             $citasSalida = [];
-            foreach ($listaCitas as $c) {
-                $vehiculoInfo = $mapaVehiculos[$c->getVehiculoId()] ?? null;
+            foreach ($listaCitas as $c) {$vehiculoInfo = $mapaVehiculos[$c->getVehiculoId()] ?? null;
                 $clienteInfo  = $mapaClientes[$c->getVehiculoId()] ?? null;
-                $mecanicoInfo = $c->getMecanicoId() ? ($mapaMecanicos[$c->getMecanicoId()] ?? null) : null;
+                $mecanicoInfo =$c->getMecanicoId() ? ($mapaMecanicos[$c->getMecanicoId()] ?? null) : null;
 
                 $citasSalida[] = [
                     'id'                    => $c->getId(),
                     'vehiculo_id'           => $c->getVehiculoId(),
                     'matricula'             => $vehiculoInfo ? $vehiculoInfo['matricula'] : 'N/D',
-                    'vehiculo'              => $vehiculoInfo ? ($vehiculoInfo['marca'] . ' ' . $vehiculoInfo['modelo']) : 'Vehículo',
+                    'vehiculo'              => $vehiculoInfo ? ($vehiculoInfo['marca'] . ' ' .$vehiculoInfo['modelo']) : 'Vehículo',
                     'vehiculo_anio'         => $vehiculoInfo ? $vehiculoInfo['anio'] : '-',
                     'vehiculo_tipo'         => $vehiculoInfo ? $vehiculoInfo['tipo'] : '-',
                     'cliente_nombre'        => $clienteInfo ? $clienteInfo['nombre'] : 'N/D',
@@ -148,13 +204,16 @@ switch ($accion) {
             }
 
             $arraySalida = [
-                'logged'  => true,
-                'success' => true,
-                'msg'     => 'Listado de citas obtenido correctamente.',
-                'datos'   => $citasSalida
+                'logged'         => true,
+                'success'        => true,
+                'msg'            => 'Listado de citas obtenido correctamente.',
+                'datos'          => $citasSalida,
+                'resumen'        => $resumen,
+                'totalRegistros' => $totalRegistros,
+                'totalPaginas'   => $totalPaginas,
+                'paginaActual'   => $paginaActual
             ];
-        } catch (PDOException $e) {
-            $arraySalida = [
+        } catch (PDOException $e) {$arraySalida = [
                 'logged'  => true,
                 'success' => false,
                 'msg'     => 'Error SQL al listar citas: ' . $e->getMessage()
@@ -162,7 +221,7 @@ switch ($accion) {
         }
         echo json_encode($arraySalida);
         break;
-
+        
     // Devuelve los mecánicos disponibles para asignar citas (solo oficina/administrador)
     case 'listar_mecanicos':
         try {
