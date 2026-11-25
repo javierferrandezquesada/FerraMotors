@@ -24,6 +24,19 @@ class Cita {
     private $horas_trabajo;
     private $estado;
 
+    /**
+     * Constructor de la clase Cita.
+     *
+     * @param int|null $id ID de la cita
+     * @param int|null $vehiculo_id ID del vehículo asociado
+     * @param int|null $mecanico_id ID del mecánico asignado
+     * @param string|null $fecha_hora Fecha y hora de la cita (YYYY-MM-DD HH:MM:SS)
+     * @param string|null $motivo Motivo o avería reportada
+     * @param float $horas_trabajo Horas de mano de obra imputadas
+     * @param string $estado Estado de la cita ('pendiente', 'en_proceso', 'completada', 'cancelada')
+     * @param Vehiculo|null $vehiculo Instancia de Vehiculo ya cargada
+     * @param Mecanico|null $mecanico Instancia de Mecanico ya cargada
+     */
     public function __construct(
         $id = null,
         $vehiculo_id = null,
@@ -46,14 +59,29 @@ class Cita {
         $this->estado = $estado;
     }
 
+    /**
+     * Obtiene el ID de la cita.
+     *
+     * @return int|null ID de la cita.
+     */
     public function getId() {
         return $this->id;
     }
 
+    /**
+     * Obtiene el ID del vehículo asociado.
+     *
+     * @return int|null ID del vehículo.
+     */
     public function getVehiculoId() {
         return $this->vehiculo?->getId() ?? $this->vehiculo_id;
     }
 
+    /**
+     * Obtiene el objeto Vehiculo asociado cargándolo bajo demanda si aún no está en memoria.
+     *
+     * @return Vehiculo|null Instancia de Vehiculo o null si no existe.
+     */
     public function getVehiculo(): ?Vehiculo {
         if ($this->vehiculo === null && !empty($this->vehiculo_id)) {
             $this->vehiculo = Vehiculo::obtenerVehiculoById($this->vehiculo_id);
@@ -61,15 +89,31 @@ class Cita {
         return $this->vehiculo;
     }
 
+    /**
+     * Asigna el objeto Vehiculo y sincroniza su ID.
+     *
+     * @param Vehiculo|null $vehiculo Instancia de Vehiculo.
+     * @return void
+     */
     public function setVehiculo(?Vehiculo $vehiculo): void {
         $this->vehiculo = $vehiculo;
         $this->vehiculo_id = $vehiculo?->getId();
     }
 
+    /**
+     * Obtiene el ID del mecánico asignado.
+     *
+     * @return int|null ID del mecánico.
+     */
     public function getMecanicoId() {
         return $this->mecanico?->getId() ?? $this->mecanico_id;
     }
 
+    /**
+     * Obtiene el objeto Mecanico asociado cargándolo bajo demanda si aún no está en memoria.
+     *
+     * @return Mecanico|null Instancia de Mecanico o null si no hay mecánico asignado.
+     */
     public function getMecanico(): ?Mecanico {
         if ($this->mecanico === null && !empty($this->mecanico_id)) {
             $this->mecanico = Mecanico::getMecanicoById($this->mecanico_id);
@@ -77,11 +121,23 @@ class Cita {
         return $this->mecanico;
     }
 
+    /**
+     * Asigna el objeto Mecanico y sincroniza su ID.
+     *
+     * @param Mecanico|null $mecanico Instancia de Mecanico.
+     * @return void
+     */
     public function setMecanico(?Mecanico $mecanico): void {
         $this->mecanico = $mecanico;
         $this->mecanico_id = $mecanico?->getId();
     }
 
+    /**
+     * Establece el ID del mecánico asignado.
+     *
+     * @param int|null $mecanico_id ID del mecánico.
+     * @return void
+     */
     public function setMecanicoId($mecanico_id) {
         $this->mecanico_id = $mecanico_id;
         if ($this->mecanico !== null && $this->mecanico->getId() != $mecanico_id) {
@@ -89,34 +145,78 @@ class Cita {
         }
     }
 
+    /**
+     * Obtiene la fecha y hora programada de la cita.
+     *
+     * @return string|null Fecha y hora en formato SQL.
+     */
     public function getFechaHora() {
         return $this->fecha_hora;
     }
 
+    /**
+     * Obtiene el motivo o avería de la cita.
+     *
+     * @return string|null Motivo de la cita.
+     */
     public function getMotivo() {
         return $this->motivo;
     }
 
+    /**
+     * Obtiene las horas de trabajo imputadas.
+     *
+     * @return float|int|string Horas imputadas.
+     */
     public function getHorasTrabajo() {
         return $this->horas_trabajo;
     }
 
+    /**
+     * Obtiene el estado actual de la cita.
+     *
+     * @return string Estado de la cita.
+     */
     public function getEstado() {
         return $this->estado;
     }
 
+    /**
+     * Actualiza la fecha y hora de la cita.
+     *
+     * @param string|null $fecha_hora Nueva fecha y hora.
+     * @return void
+     */
     public function setFechaHora($fecha_hora) {
         $this->fecha_hora = $fecha_hora;
     }
 
+    /**
+     * Actualiza el motivo de la cita.
+     *
+     * @param string|null $motivo Nuevo motivo.
+     * @return void
+     */
     public function setMotivo($motivo) {
         $this->motivo = $motivo;
     }
 
+    /**
+     * Actualiza las horas de trabajo imputadas.
+     *
+     * @param float|int|string $horas_trabajo Horas imputadas.
+     * @return void
+     */
     public function setHorasTrabajo($horas_trabajo) {
         $this->horas_trabajo = $horas_trabajo;
     }
 
+    /**
+     * Actualiza el estado de la cita.
+     *
+     * @param string $estado Nuevo estado.
+     * @return void
+     */
     public function setEstado($estado) {
         $this->estado = $estado;
     }
@@ -124,8 +224,9 @@ class Cita {
     /**
      * Devuelve un listado de objetos Cita aplicando filtros opcionales.
      *
-     * @param array $filtros Filtros ('id', 'cliente_id', 'mecanico_id', 'estado').
-     * @return Cita[]
+     * @param array $filtros Filtros opcionales ('id', 'cliente_id', 'mecanico_id', 'estado').
+     * @return Cita[] Array de instancias de Cita.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerCitas(array $filtros = []): array {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -179,9 +280,10 @@ class Cita {
     /**
      * Devuelve las horas (HH:MM) de citas activas en una fecha (YYYY-MM-DD).
      *
-     * @param string $fecha
-     * @param int|null $excluirId
-     * @return string[]
+     * @param string $fecha Fecha en formato YYYY-MM-DD.
+     * @param int|null $excluirId ID de cita a excluir de la consulta.
+     * @return string[] Listado de horas ocupadas en formato HH:MM.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerHorasOcupadasPorFecha(string $fecha, ?int $excluirId = null): array {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -205,10 +307,11 @@ class Cita {
     /**
      * Comprueba si existe una cita activa dentro de un margen en minutos respecto a $fechaHora.
      *
-     * @param string $fechaHora
-     * @param int $margenMinutos
-     * @param int|null $excluirId
-     * @return bool
+     * @param string $fechaHora Fecha y hora objetivo en formato YYYY-MM-DD HH:MM:SS.
+     * @param int $margenMinutos Margen mínimo en minutos entre citas.
+     * @param int|null $excluirId ID de cita a excluir de la comprobación.
+     * @return bool True si hay solapamiento, false si la franja está libre.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function existeSolapamiento(string $fechaHora, int $margenMinutos = 30, ?int $excluirId = null): bool {
         $conexion = Conexion::getInstancia()->getConexion();
@@ -235,14 +338,17 @@ class Cita {
     /**
      * Devuelve las líneas de recambios imputadas a una cita para el cálculo de facturación.
      *
-     * @param int $citaId
-     * @return array
+     * @param int $citaId ID de la cita.
+     * @return array Líneas de recambios con cantidad, precio unitario y subtotal.
+     * @throws PDOException Si falla la consulta SQL.
      */
     public static function obtenerRecambiosCita(int $citaId): array {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "SELECT cr.id,
                        cr.cantidad,
+                       r.codigo,
                        r.nombre,
+                       r.precio,
                        r.precio AS precio_unitario,
                        ROUND(cr.cantidad * r.precio, 2) AS subtotal
                 FROM citas_recambios cr
@@ -255,6 +361,12 @@ class Cita {
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Inserta una nueva cita en la base de datos y asigna el ID generado.
+     *
+     * @return bool True si la inserción fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
+     */
     public function insertarCita(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "INSERT INTO citas (vehiculo_id, mecanico_id, fecha_hora, motivo, horas_trabajo, estado)
@@ -277,6 +389,12 @@ class Cita {
         return $ok;
     }
 
+    /**
+     * Actualiza los datos de una cita existente en la base de datos.
+     *
+     * @return bool True si la modificación fue exitosa, false en caso contrario.
+     * @throws PDOException Si ocurre un error en la base de datos.
+     */
     public function modificarCita(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
         $sql = "UPDATE citas

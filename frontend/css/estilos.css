@@ -1246,3 +1246,12 @@ input:-webkit-autofill:active {
         width: 100%;
     }
 }
+
+/* Separación entre tarjetas KPI, panel de gestión y tabla en Oficina */
+.gridResumenPanel {
+    margin-bottom: 1.25rem;
+}
+
+#seccionGestionCita {
+    margin-bottom: 1.25rem;
+}

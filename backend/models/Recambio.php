@@ -1,9 +1,9 @@
 <?php
 /**
  * Clase Recambio - Modelo de entidad para la gestión de la tabla 'recambios'
- * 
+ *
  * Administra el inventario y catálogo de piezas del taller de FerraMotors.
- * 
+ *
  * @author Javier Ferrández Quesada
  * @version 2.0
  */
@@ -177,7 +177,7 @@ class Recambio {
      */
     public function insertarRecambio(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "INSERT INTO recambios (codigo, nombre, descripcion, precio, stock) 
+        $sql = "INSERT INTO recambios (codigo, nombre, descripcion, precio, stock)
                 VALUES (:codigo, :nombre, :descripcion, :precio, :stock)";
         $stmt = $conexion->prepare($sql);
         return $stmt->execute([
@@ -197,12 +197,12 @@ class Recambio {
      */
     public function modificarRecambio(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "UPDATE recambios 
-                SET codigo = :codigo, 
-                    nombre = :nombre, 
-                    descripcion = :descripcion, 
-                    precio = :precio, 
-                    stock = :stock 
+        $sql = "UPDATE recambios
+                SET codigo = :codigo,
+                    nombre = :nombre,
+                    descripcion = :descripcion,
+                    precio = :precio,
+                    stock = :stock
                 WHERE id = :id";
         $stmt = $conexion->prepare($sql);
         return $stmt->execute([

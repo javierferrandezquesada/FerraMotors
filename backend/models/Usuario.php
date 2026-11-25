@@ -1,10 +1,10 @@
 <?php
 /**
  * Clase Usuario - Modelo de entidad para la gestión de la tabla 'usuarios'
- * 
- * Permite realizar operaciones CRUD e interactúa con la base de datos 
+ *
+ * Permite realizar operaciones CRUD e interactúa con la base de datos
  * mediante PDO utilizando el patrón Singleton. Integra la gestión de tokens (auth_key).
- * 
+ *
  * @author Javier Ferrández Quesada
  * @version 2.0
  */
@@ -164,10 +164,10 @@ class Usuario {
         }
 
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT id, nombre, email, telefono, rol 
-                FROM usuarios 
-                WHERE auth_key = :token 
-                  AND (auth_key_expiracion IS NULL OR auth_key_expiracion > NOW()) 
+        $sql = "SELECT id, nombre, email, telefono, rol
+                FROM usuarios
+                WHERE auth_key = :token
+                  AND (auth_key_expiracion IS NULL OR auth_key_expiracion > NOW())
                 LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':token' => $token]);
@@ -198,25 +198,15 @@ class Usuario {
     public static function generarYGuardarToken($idUsuario): string {
         $conexion = Conexion::getInstancia()->getConexion();
 
-        // 1. Passphrase / Salt secreta
         $passphraseSalt = "FerraMotors_SecretKey_2024_SaltKey";
-
-        // 2. Fecha actual
         $fechaActual = date('Y-m-d H:i:s');
-
-        // 3. Cadena combinada (Fecha + Passphrase Salt + ID Usuario)
         $cadenaBase = $fechaActual . $passphraseSalt . $idUsuario;
-
-        // 4. Hash único (SHA-256)
         $token = hash('sha256', $cadenaBase);
-
-        // 5. Expiración de 24 horas
         $expiracion = date('Y-m-d H:i:s', strtotime('+24 hours'));
 
-        // 6. Guardar en BD (sobrescribe cualquier token previo)
-        $sql = "UPDATE usuarios 
-                SET auth_key = :token, 
-                    auth_key_expiracion = :expiracion 
+        $sql = "UPDATE usuarios
+                SET auth_key = :token,
+                    auth_key_expiracion = :expiracion
                 WHERE id = :id";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([
@@ -265,10 +255,9 @@ class Usuario {
      */
     public function insertarUsuario(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
-
         $passHash = password_hash($this->contrasena, PASSWORD_BCRYPT);
 
-        $sql = "INSERT INTO usuarios (nombre, email, telefono, contrasena, rol) 
+        $sql = "INSERT INTO usuarios (nombre, email, telefono, contrasena, rol)
                 VALUES (:nombre, :email, :telefono, :contrasena, :rol)";
 
         $stmt = $conexion->prepare($sql);
@@ -290,12 +279,12 @@ class Usuario {
     public function modificarUsuario(): bool {
         $conexion = Conexion::getInstancia()->getConexion();
 
-        $sql = "UPDATE usuarios 
-                SET nombre = :nombre, 
-                    email = :email, 
-                    telefono = :telefono, 
-                    contrasena = :contrasena, 
-                    rol = :rol 
+        $sql = "UPDATE usuarios
+                SET nombre = :nombre,
+                    email = :email,
+                    telefono = :telefono,
+                    contrasena = :contrasena,
+                    rol = :rol
                 WHERE id = :id";
 
         $stmt = $conexion->prepare($sql);
@@ -355,6 +344,7 @@ class Usuario {
         $conexion = Conexion::getInstancia()->getConexion();
 
         try {
+            // Transacción para evitar dejar datos a medias si falla algún paso
             $conexion->beginTransaction();
 
             $sqlUpdate = "UPDATE usuarios

@@ -79,20 +79,21 @@ switch ($accion) {
                 foreach ($listaFacturas as $f) {
                     $detalle = Factura::obtenerDetalleFactura($f->getId());
                     if ($detalle) {
+                        $calc = $detalle['calculo'];
                         $facturasSalida[] = [
                             'id'             => $detalle['id'],
                             'numero_factura' => $detalle['numero_factura'],
-                            'cita_id'        => $detalle['cita_id'],
+                            'cita_id'        => $calc['cita_id'],
                             'fecha'          => $detalle['fecha'],
                             'cliente_nombre' => $detalle['cliente_nombre'],
                             'cliente_dni'    => $detalle['cliente_dni'],
                             'vehiculo'       => $detalle['vehiculo'],
                             'matricula'      => $detalle['matricula'],
                             'motivo'         => $detalle['motivo'],
-                            'subtotal'       => $detalle['subtotal'],
-                            'iva'            => $detalle['iva'],
-                            'cuota_iva'      => $detalle['cuota_iva'],
-                            'total'          => $detalle['total'],
+                            'subtotal'       => $calc['subtotal'],
+                            'iva'            => $calc['iva'],
+                            'cuota_iva'      => $calc['cuota_iva'],
+                            'total'          => $calc['total'],
                             'estado_pago'    => $detalle['estado_pago']
                         ];
                     }
@@ -105,16 +106,17 @@ switch ($accion) {
                     'datos'   => $facturasSalida
                 ];
             }
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             $arraySalida = [
                 'logged'  => true,
                 'success' => false,
-                'msg'     => 'Error SQL al listar facturas: ' . $e->getMessage()
+                'msg'     => 'Error al listar facturas: ' . $e->getMessage()
             ];
         }
         echo json_encode($arraySalida);
         break;
 
+    // Devuelve citas completadas sin factura previa junto con el cálculo de importes (solo oficina/admin)
     // Devuelve citas completadas sin factura previa junto con el cálculo de importes (solo oficina/admin)
     case 'citas_pendientes_facturar':
         try {
@@ -125,44 +127,28 @@ switch ($accion) {
                     'msg'     => 'No tienes permiso para consultar intervenciones pendientes de facturación.'
                 ];
             } else {
-                $conexion = Conexion::getInstancia()->getConexion();
-                $sql = "SELECT c.id AS cita_id,
-                               c.fecha_hora,
-                               c.motivo,
-                               c.horas_trabajo,
-                               v.matricula,
-                               v.marca,
-                               v.modelo,
-                               u_cli.nombre AS cliente_nombre,
-                               cl.dni AS cliente_dni,
-                               u_mec.nombre AS mecanico_nombre
-                        FROM citas c
-                        INNER JOIN vehiculos v ON c.vehiculo_id = v.id
-                        INNER JOIN clientes cl ON v.cliente_id = cl.id
-                        INNER JOIN usuarios u_cli ON cl.usuario_id = u_cli.id
-                        LEFT JOIN mecanicos m ON c.mecanico_id = m.id
-                        LEFT JOIN usuarios u_mec ON m.usuario_id = u_mec.id
-                        LEFT JOIN facturas f ON f.cita_id = c.id
-                        WHERE c.estado = 'completada'
-                          AND f.id IS NULL
-                        ORDER BY c.fecha_hora ASC";
-
-                $stmt = $conexion->prepare($sql);
-                $stmt->execute();
-                $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+                $citasCompletadas = Cita::obtenerCitas(['estado' => 'completada']);
                 $pendientesSalida = [];
-                foreach ($filas as $fila) {
-                    $calculo = Factura::calcularImportesCita((int)$fila['cita_id']);
+
+                foreach ($citasCompletadas as $cita) {
+                    if (Factura::buscarPorCitaId($cita->getId()) !== null) {
+                        continue;
+                    }
+
+                    $vehiculo = $cita->getVehiculo();
+                    $clienteCita = $vehiculo?->getCliente();
+                    $mecanico = $cita->getMecanico();
+                    $calculo = Factura::calcularImportesCita((int)$cita->getId());
+
                     $pendientesSalida[] = [
-                        'cita_id'           => (int)$fila['cita_id'],
-                        'fecha_hora'        => $fila['fecha_hora'],
-                        'cliente_nombre'    => $fila['cliente_nombre'],
-                        'cliente_dni'       => $fila['cliente_dni'],
-                        'vehiculo'          => $fila['marca'] . ' ' . $fila['modelo'],
-                        'matricula'         => $fila['matricula'],
-                        'mecanico_nombre'   => $fila['mecanico_nombre'] ?? 'Sin asignar',
-                        'motivo'            => $fila['motivo'],
+                        'cita_id'           => (int)$cita->getId(),
+                        'fecha_hora'        => $cita->getFechaHora(),
+                        'cliente_nombre'    => $clienteCita?->getNombre() ?? 'N/D',
+                        'cliente_dni'       => $clienteCita?->getDni() ?? '-',
+                        'vehiculo'          => $vehiculo ? ($vehiculo->getMarca() . ' ' . $vehiculo->getModelo()) : 'Vehículo',
+                        'matricula'         => $vehiculo?->getMatricula() ?? '-',
+                        'mecanico_nombre'   => $mecanico?->getNombre() ?? 'Sin asignar',
+                        'motivo'            => $cita->getMotivo(),
                         'horas_trabajo'     => $calculo['horas_trabajo'],
                         'importe_mano_obra' => $calculo['importe_mano_obra'],
                         'importe_recambios' => $calculo['importe_recambios'],
@@ -189,7 +175,7 @@ switch ($accion) {
         }
         echo json_encode($arraySalida);
         break;
-
+        
     // Calcula el desglose de mano de obra, recambios e IVA antes de emitir (solo oficina/admin)
     case 'previsualizar':
         try {
@@ -254,12 +240,14 @@ switch ($accion) {
                 } else {
                     $factura = Factura::generarDesdeCita($citaId, $estadoPago);
                     $detalle = Factura::obtenerDetalleFactura($factura->getId());
+                    $datosDetalle = array_merge($detalle, $detalle['calculo']);
+                    unset($datosDetalle['calculo']);
 
                     $arraySalida = [
                         'logged'  => true,
                         'success' => true,
                         'msg'     => 'Factura generada correctamente.',
-                        'datos'   => $detalle
+                        'datos'   => $datosDetalle
                     ];
                 }
             }
@@ -307,20 +295,23 @@ switch ($accion) {
                             'msg'     => 'No tienes permiso para consultar una factura de otro cliente.'
                         ];
                     } else {
+                        $datosDetalle = array_merge($detalle, $detalle['calculo']);
+                        unset($datosDetalle['calculo']);
+
                         $arraySalida = [
                             'logged'  => true,
                             'success' => true,
                             'msg'     => 'Detalle de factura obtenido correctamente.',
-                            'datos'   => $detalle
+                            'datos'   => $datosDetalle
                         ];
                     }
                 }
             }
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             $arraySalida = [
                 'logged'  => true,
                 'success' => false,
-                'msg'     => 'Error SQL al obtener el detalle de la factura: ' . $e->getMessage()
+                'msg'     => 'Error al obtener el detalle de la factura: ' . $e->getMessage()
             ];
         }
         echo json_encode($arraySalida);
