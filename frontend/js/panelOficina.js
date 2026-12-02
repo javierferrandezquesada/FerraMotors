@@ -35,6 +35,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    const spanRol = document.getElementById('rolUsuarioOficina');
+    if (spanRol) {
+        spanRol.textContent = usuario.rol === 'administrador' ? 'Administrador' : 'Oficina';
+    }
+
     adaptarIframeFacturacion();
     await cargarMecanicos();
     await cargarCitasOficina(1);

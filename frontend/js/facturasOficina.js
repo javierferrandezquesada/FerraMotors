@@ -6,8 +6,11 @@ let citasPendientesFacturar = [];
 let facturasOficina = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const usuario = await verificarSesion('oficina');
-    if (!usuario) return;
+    const usuario = await verificarSesion();
+    if (!usuario || !['oficina', 'administrador'].includes(usuario.rol)) {
+        expulsarALogin();
+        return;
+    }
 
     await refrescarModuloFacturacion();
 
