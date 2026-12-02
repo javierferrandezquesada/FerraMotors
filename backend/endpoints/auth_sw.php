@@ -223,6 +223,79 @@ switch ($accion) {
         echo json_encode($arraySalida);
         break;
 
+    // Actualiza nombre y teléfono del usuario autenticado y, si es cliente, su DNI
+    case 'actualizar_perfil':
+        try {
+            $token    = $datos['token'] ?? '';
+            $usuario  = Usuario::getUsuarioByToken($token);
+            $nombre   = trim($datos['nombre'] ?? '');
+            $telefono = trim($datos['telefono'] ?? '');
+            $dni      = strtoupper(trim($datos['dni'] ?? ''));
+
+            if (!$usuario) {
+                $arraySalida = [
+                    'logged'  => false,
+                    'success' => false,
+                    'msg'     => 'Sesión expirada o token no válido.'
+                ];
+            } else if (empty($nombre) || empty($telefono) || ($usuario->getRol() === 'cliente' && empty($dni))) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'Todos los campos son obligatorios.'
+                ];
+            } else {
+                // Se recupera el usuario completo para conservar su contraseña cifrada y su rol al modificarlo
+                $usuarioActual = Usuario::buscarPorEmail($usuario->getEmail());
+
+                $conexion = Conexion::getInstancia()->getConexion();
+                $conexion->beginTransaction();
+
+                $usuarioModificado = new Usuario(
+                    $usuarioActual->getId(),
+                    $nombre,
+                    $usuarioActual->getEmail(),
+                    $telefono,
+                    $usuarioActual->getContrasena(),
+                    $usuarioActual->getRol()
+                );
+                $usuarioModificado->modificarUsuario();
+
+                if ($usuario->getRol() === 'cliente') {
+                    $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
+                    if ($cliente) {
+                        $clienteModificado = new Cliente($cliente->getClienteId(), $usuario->getId(), $dni);
+                        $clienteModificado->modificarCliente();
+                    }
+                }
+
+                $conexion->commit();
+
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => true,
+                    'msg'     => 'Datos personales actualizados correctamente.'
+                ];
+            }
+        } catch (PDOException $e) {
+            if (isset($conexion) && $conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+
+            // 23000 = violación de restricción UNIQUE (DNI ya registrado por otro cliente)
+            $mensaje = ($e->getCode() == 23000)
+                ? 'El DNI indicado ya está registrado por otro cliente.'
+                : 'Error SQL: ' . $e->getMessage();
+
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => $mensaje
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
     default:
         echo json_encode([
             'logged'  => false,

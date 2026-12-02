@@ -303,10 +303,15 @@ class Factura {
             'cliente_id'     => $cliente?->getClienteId(),
             'cliente_nombre' => $cliente?->getNombre() ?? 'N/D',
             'cliente_dni'    => $cliente?->getDni() ?? '-',
+            'cliente_telefono' => $cliente?->getTelefono() ?? '-',
+            'cliente_email'  => $cliente?->getEmail() ?? '-',
             'vehiculo'       => $vehiculo ? ($vehiculo->getMarca() . ' ' . $vehiculo->getModelo()) : 'Vehículo',
+            'vehiculo_tipo'  => $vehiculo?->getTipo() ?? '-',
+            'vehiculo_anio'  => $vehiculo?->getAnio() ?? '-',
             'matricula'      => $vehiculo?->getMatricula() ?? '-',
             'motivo'         => $cita?->getMotivo(),
             'mecanico'       => $mecanico?->getNombre() ?? 'No asignado',
+            'mecanico_nombre' => $mecanico?->getNombre() ?? 'No asignado',
             'calculo'        => $calculo
         ];
     }

@@ -597,7 +597,13 @@ switch ($accion) {
         try {
             $idCita = $datos['id'] ?? null;
 
-            if (empty($idCita)) {
+            if (!in_array($usuario->getRol(), ['cliente', 'oficina', 'administrador'], true)) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'No tienes permiso para cancelar citas.'
+                ];
+            } else if (empty($idCita)) {
                 $arraySalida = [
                     'logged'  => true,
                     'success' => false,

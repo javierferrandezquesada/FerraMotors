@@ -46,6 +46,16 @@ if ($usuario->getRol() === 'cliente') {
     }
 }
 
+// El rol mecánico no gestiona vehículos
+if (!in_array($usuario->getRol(), ['cliente', 'oficina', 'administrador'], true)) {
+    echo json_encode([
+        'logged'  => true,
+        'success' => false,
+        'msg'     => 'No tienes permiso para gestionar vehículos.'
+    ]);
+    exit;
+}
+
 $arraySalida = [];
 
 switch ($accion) {
@@ -103,14 +113,21 @@ switch ($accion) {
                     LEFT JOIN clientes cl ON v.cliente_id = cl.id
                     LEFT JOIN usuarios u ON cl.usuario_id = u.id
                     $where
-                    ORDER BY v.id DESC
-                    LIMIT :limit OFFSET :offset";
+                    ORDER BY v.id DESC";
+
+            // Solo se pagina si el front envía 'pagina' (panel de oficina)
+            if (isset($datos['pagina'])) {
+                $sql .= " LIMIT :limit OFFSET :offset";
+            }
+
             $stmt = $conexion->prepare($sql);
             foreach ($params as $key => $val) {
                 $stmt->bindValue($key, $val);
             }
-            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            if (isset($datos['pagina'])) {
+                $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+                $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            }
             $stmt->execute();
 
             $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
