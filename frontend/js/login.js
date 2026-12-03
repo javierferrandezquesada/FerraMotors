@@ -18,8 +18,9 @@ function obtenerRutaPorRol(rol) {
         case 'cliente':
             return 'panelCliente.html';
         case 'oficina':
-        case 'administrador':
             return 'panelOficina.html';
+        case 'administrador':
+            return 'panelAdmin.html';
         case 'mecanico':
             return 'panelMecanico.html';
         default:

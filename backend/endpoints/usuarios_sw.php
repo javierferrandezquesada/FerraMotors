@@ -2,10 +2,10 @@
 /**
  * Servicio Web de Gestión de Usuarios - Endpoint usuarios_sw.php
  *
- * Permite a oficina y administración listar, crear y modificar usuarios y roles.
+ * Permite al administrador listar, crear y modificar usuarios y roles.
  *
  * @author Javier Ferrández Quesada
- * @version 1.3
+ * @version 1.4
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -27,7 +27,8 @@ if (!$usuarioActual) {
     exit;
 }
 
-if (!in_array($usuarioActual->getRol(), ['oficina', 'administrador'], true)) {
+// La gestión de usuarios y roles es exclusiva del administrador
+if ($usuarioActual->getRol() !== 'administrador') {
     echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Sin permiso para gestionar usuarios.']);
     exit;
 }
@@ -89,6 +90,26 @@ switch ($accion) {
             echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error SQL: ' . $e->getMessage()]);
         }
         break;
+    // Devuelve los datos básicos de un usuario para la pantalla de edición
+    case 'obtener':
+        try {
+            $idUsuario = isset($datos['id']) ? (int)$datos['id'] : 0;
+
+            $conexion = Conexion::getInstancia()->getConexion();
+            $stmt = $conexion->prepare("SELECT id, nombre, email, telefono, rol FROM usuarios WHERE id = :id");
+            $stmt->execute([':id' => $idUsuario]);
+            $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$fila) {
+                echo json_encode(['logged' => true, 'success' => false, 'msg' => 'El usuario indicado no existe.']);
+            } else {
+                echo json_encode(['logged' => true, 'success' => true, 'datos' => $fila]);
+            }
+        } catch (PDOException $e) {
+            echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error SQL: ' . $e->getMessage()]);
+        }
+        break;
+
     // Crea un usuario y su fila asociada en clientes o mecanicos dentro de una transacción
     case 'crear':
         try {

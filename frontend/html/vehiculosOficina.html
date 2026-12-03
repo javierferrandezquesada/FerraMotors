@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Oficina - Vehículos</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=4">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Oficina</span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelOficina.html" class="itemNavegacion">Citas</a>
+            <a href="vehiculosOficina.html" class="itemNavegacion activo">Vehículos</a>
+            <a href="facturasOficina.html" class="itemNavegacion">Facturación</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Oficina</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+
+        <!-- VEHÍCULOS REGISTRADOS (BUSCADOR Y PAGINACIÓN EN PHP) -->
+        <section class="tarjetaPanel">
+            <div class="cabeceraTarjeta">
+                <h3>Vehículos Registrados (<span id="contadorVehiculosOficina">0</span>)</h3>
+                <!-- Buscador de Vehículos -->
+                <div class="accionesCabeceraTarjeta">
+                    <input type="text" id="buscarVehiculoOficina" class="inputBuscadorPanel" placeholder="Buscar matrícula, marca, modelo o cliente...">
+                    <button type="button" class="botonSecundario" id="btnBuscarVehiculosOficina">Buscar</button>
+                </div>
+            </div>
+
+            <div class="tablaContenedor">
+                <table class="tablaPanel">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Matrícula</th>
+                            <th>Vehículo</th>
+                            <th>Año</th>
+                            <th>Tipo</th>
+                            <th>Propietario</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaVehiculosOficina">
+                        <tr>
+                            <td colspan="6">Cargando vehículos...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="paginacionVehiculosOficina" style="margin-top: 1rem;"></div>
+        </section>
+
+    </main>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/componentes.js?v=2"></script>
+    <script src="../js/vehiculosOficina.js"></script>
+</body>
+</html>

@@ -15,6 +15,7 @@
                 <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
             </div>
             <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Mecánico</span>
         </div>
 
         <nav class="navegacionPanel">
@@ -24,7 +25,7 @@
         <div class="badgeUsuario">
             <div class="infoUsuario">
                 <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
-                <span class="rolUsuario" id="especialidadMecanico">Mecánico</span>
+                <span class="rolUsuario">Mecánico</span>
             </div>
             <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
         </div>
@@ -32,30 +33,6 @@
 
     <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
-
-        <!-- TARJETAS DE RESUMEN DE TRABAJO -->
-        <section class="gridResumenPanel">
-            <article class="tarjetaResumen resumenProceso">
-                <span class="etiquetaResumen">En Proceso</span>
-                <strong class="valorResumen" id="resumenMecanicoProceso">0</strong>
-                <span class="subtituloResumen">Reparaciones activas</span>
-            </article>
-            <article class="tarjetaResumen resumenCompletada">
-                <span class="etiquetaResumen">Completadas</span>
-                <strong class="valorResumen" id="resumenMecanicoCompletadas">0</strong>
-                <span class="subtituloResumen">Intervenciones finalizadas</span>
-            </article>
-            <article class="tarjetaResumen">
-                <span class="etiquetaResumen">Horas Imputadas</span>
-                <strong class="valorResumen" id="resumenMecanicoHoras">0.00 h</strong>
-                <span class="subtituloResumen">Total acumulado en hoja</span>
-            </article>
-            <article class="tarjetaResumen resumenPendiente">
-                <span class="etiquetaResumen">Total Asignadas</span>
-                <strong class="valorResumen" id="resumenMecanicoTotal">0</strong>
-                <span class="subtituloResumen">Órdenes en tu historial</span>
-            </article>
-        </section>
 
         <!-- FICHA DE DETALLE DE LA INTERVENCIÓN SELECCIONADA -->
         <section class="tarjetaPanel oculto" id="seccionDetalleIntervencion">

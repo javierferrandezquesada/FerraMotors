@@ -15,10 +15,11 @@
                 <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
             </div>
             <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Cliente</span>
         </div>
 
         <nav class="navegacionPanel">
-            <a href="panelCliente.html" class="itemNavegacion">Inicio</a>
+            <a href="panelCliente.html" class="itemNavegacion">Mi Perfil</a>
             <a href="vehiculos.html" class="itemNavegacion">Mis Vehículos</a>
             <a href="citas.html" class="itemNavegacion">Mis Citas</a>
             <a href="facturas.html" class="itemNavegacion activo">Facturación</a>
@@ -35,43 +36,6 @@
 
     <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
-
-        <!-- RESUMEN DE FACTURAS DEL CLIENTE -->
-        <section class="gridResumenPanel noImprimir">
-            <article class="tarjetaResumen resumenPendiente">
-                <span class="etiquetaResumen">Pendientes de Pago</span>
-                <strong class="valorResumen" id="clienteFacturasPendientes">0</strong>
-                <span class="subtituloResumen">Facturas por abonar</span>
-            </article>
-            <article class="tarjetaResumen resumenCompletada">
-                <span class="etiquetaResumen">Facturas Pagadas</span>
-                <strong class="valorResumen" id="clienteFacturasPagadas">0</strong>
-                <span class="subtituloResumen">Abonadas correctamente</span>
-            </article>
-            <article class="tarjetaResumen">
-                <span class="etiquetaResumen">Total Facturas</span>
-                <strong class="valorResumen" id="clienteFacturasTotal">0</strong>
-                <span class="subtituloResumen">Documentos emitidos</span>
-            </article>
-            <article class="tarjetaResumen resumenProceso">
-                <span class="etiquetaResumen">Importe Acumulado</span>
-                <strong class="valorResumen" id="clienteImporteTotal">0.00 €</strong>
-                <span class="subtituloResumen">Suma total (IVA incluido)</span>
-            </article>
-        </section>
-
-        <!-- VISOR E IMPRESIÓN DE FACTURA SELECCIONADA -->
-        <section class="tarjetaPanel oculto" id="seccionDetalleFacturaCliente">
-            <div class="cabeceraTarjeta noImprimir">
-                <h3>Detalle de Factura <span id="visorNumeroFacturaCliente">-</span></h3>
-                <div class="accionesCabeceraTarjeta">
-                    <button type="button" class="botonPrincipal botonEnlace" id="botonImprimirFacturaCliente">Imprimir / Guardar PDF</button>
-                    <button type="button" class="botonSecundario" id="botonCerrarVisorCliente">Cerrar Vista</button>
-                </div>
-            </div>
-
-            <div id="contenedorDocumentoFacturaCliente"></div>
-        </section>
 
         <!-- LISTADO DE FACTURAS DEL CLIENTE -->
         <section class="tarjetaPanel noImprimir">
@@ -115,6 +79,6 @@
 
     <script src="../js/auth.js"></script>
     <script src="../js/componentes.js"></script>
-    <script src="../js/facturasCliente.js"></script>
+    <script src="../js/facturasCliente.js?v=2"></script>
 </body>
 </html>

@@ -183,3 +183,36 @@ function generarHtmlFactura(f) {
         </article>
     `;
 }
+
+// ============================================================================
+// BARRA DE PAGINACIÓN COMÚN (SIEMPRE VISIBLE CON « ‹ 1 2 › »)
+// ============================================================================
+function pintarBotonesPaginacion(contenedor, paginaActual, totalPaginas, funcionCallback) {
+    if (!contenedor) return;
+
+    const total = Math.max(1, Number(totalPaginas) || 1);
+    const actual = Math.min(Math.max(1, Number(paginaActual) || 1), total);
+    const estiloBtn = 'width: auto; margin-top: 0; padding: 0.4rem 0.75rem;';
+    const estiloDisabled = `${estiloBtn} opacity: 0.45; cursor: not-allowed;`;
+
+    let html = '<div class="paginacion" style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">';
+
+    // Primera (<<) y Anterior (<)
+    html += `<button type="button" class="botonSecundario" style="${actual <= 1 ? estiloDisabled : estiloBtn}" ${actual <= 1 ? 'disabled' : ''} onclick="${funcionCallback}(1)" title="Primera página">&laquo;</button>`;
+    html += `<button type="button" class="botonSecundario" style="${actual <= 1 ? estiloDisabled : estiloBtn}" ${actual <= 1 ? 'disabled' : ''} onclick="${funcionCallback}(${actual - 1})" title="Anterior">&lsaquo;</button>`;
+
+    // Números de página (marcando la actual en rojo con botonPrincipal)
+    for (let i = 1; i <= total; i++) {
+        const clase = i === actual ? 'botonPrincipal' : 'botonSecundario';
+        html += `<button type="button" class="${clase}" style="${estiloBtn}" onclick="${funcionCallback}(${i})">${i}</button>`;
+    }
+
+    // Siguiente (>) y Última (>>)
+    html += `<button type="button" class="botonSecundario" style="${actual >= total ? estiloDisabled : estiloBtn}" ${actual >= total ? 'disabled' : ''} onclick="${funcionCallback}(${actual + 1})" title="Siguiente">&rsaquo;</button>`;
+    html += `<button type="button" class="botonSecundario" style="${actual >= total ? estiloDisabled : estiloBtn}" ${actual >= total ? 'disabled' : ''} onclick="${funcionCallback}(${total})" title="Última página">&raquo;</button>`;
+
+    html += `<span style="margin-left: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">Página ${actual} de ${total}</span>`;
+    html += '</div>';
+
+    contenedor.innerHTML = html;
+}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FerraMotors - Facturación de Taller</title>
+    <title>FerraMotors - Oficina - Facturación</title>
     <link rel="stylesheet" href="../css/estilos.css?v=4">
 </head>
 <body class="cuerpoPanel">
@@ -15,10 +15,12 @@
                 <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
             </div>
             <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Oficina</span>
         </div>
 
         <nav class="navegacionPanel">
-            <a href="panelOficina.html" class="itemNavegacion">Gestión de Citas</a>
+            <a href="panelOficina.html" class="itemNavegacion">Citas</a>
+            <a href="vehiculosOficina.html" class="itemNavegacion">Vehículos</a>
             <a href="facturasOficina.html" class="itemNavegacion activo">Facturación</a>
         </nav>
 
@@ -33,99 +35,6 @@
 
     <!-- CONTENEDOR PRINCIPAL -->
     <main class="contenedorPanel">
-
-        <!-- INDICADORES DE FACTURACIÓN -->
-        <section class="gridResumenPanel noImprimir">
-            <article class="tarjetaResumen resumenPendiente">
-                <span class="etiquetaResumen">Pendientes de Emitir</span>
-                <strong class="valorResumen" id="resumenSinFacturar">0</strong>
-                <span class="subtituloResumen">Órdenes completadas sin factura</span>
-            </article>
-            <article class="tarjetaResumen resumenProceso">
-                <span class="etiquetaResumen">Pendientes de Cobro</span>
-                <strong class="valorResumen" id="resumenFacturasPendientes">0</strong>
-                <span class="subtituloResumen">Facturas emitidas sin abonar</span>
-            </article>
-            <article class="tarjetaResumen resumenCompletada">
-                <span class="etiquetaResumen">Facturas Pagadas</span>
-                <strong class="valorResumen" id="resumenFacturasPagadas">0</strong>
-                <span class="subtituloResumen">Cobradas en caja/tarjeta</span>
-            </article>
-            <article class="tarjetaResumen">
-                <span class="etiquetaResumen">Volumen Facturado</span>
-                <strong class="valorResumen" id="resumenImporteTotal">0.00 €</strong>
-                <span class="subtituloResumen">Suma total (IVA incluido)</span>
-            </article>
-        </section>
-
-        <!-- PREVISUALIZACIÓN Y EMISIÓN DE FACTURA -->
-        <section class="tarjetaPanel oculto noImprimir" id="seccionPrevisualizarFactura">
-            <div class="cabeceraTarjeta">
-                <h3>Emitir Factura de Intervención #<span id="prevCitaId">-</span></h3>
-                <div class="accionesCabeceraTarjeta">
-                    <button type="button" class="botonSecundario" id="botonCerrarPrevisualizacion">Cerrar</button>
-                </div>
-            </div>
-
-            <div class="infoDetalleCita" id="datosClienteVehiculoPrev"></div>
-
-            <div class="tablaContenedor">
-                <table class="tablaPanel">
-                    <thead>
-                        <tr>
-                            <th>Concepto / Referencia</th>
-                            <th>Cantidad / Horas</th>
-                            <th>Precio Unitario</th>
-                            <th>Importe</th>
-                        </tr>
-                    </thead>
-                    <tbody id="cuerpoTablaPrevisualizacion"></tbody>
-                    <tfoot>
-                        <tr>
-                            <td colspan="3" class="textoDerechaFuerte">Base Imponible (Subtotal):</td>
-                            <td><strong id="prevSubtotal">0.00 €</strong></td>
-                        </tr>
-                        <tr>
-                            <td colspan="3" class="textoDerechaFuerte">IVA (<span id="prevPorcentajeIva">21</span>%):</td>
-                            <td><strong id="prevCuotaIva">0.00 €</strong></td>
-                        </tr>
-                        <tr>
-                            <td colspan="3" class="textoDerechaFuerte">TOTAL A FACTURAR:</td>
-                            <td><strong class="importeDestacado" id="prevTotal">0.00 €</strong></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-
-            <form id="formularioEmitirFactura" class="formularioPanel" style="margin-top: 1rem;">
-                <input type="hidden" id="emitir_cita_id">
-                <div class="filaFormulario">
-                    <div class="grupoFormulario">
-                        <label for="emitir_estado_pago">Estado Inicial de Pago</label>
-                        <select id="emitir_estado_pago" required>
-                            <option value="pendiente">Pendiente de cobro</option>
-                            <option value="pagado">Pagado en el momento</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="accionesFormularioPanel">
-                    <button type="submit" class="botonPrincipal">Confirmar y Emitir Factura</button>
-                </div>
-            </form>
-        </section>
-
-        <!-- VISOR E IMPRESIÓN DE FACTURA FINAL -->
-        <section class="tarjetaPanel oculto" id="seccionDetalleFactura">
-            <div class="cabeceraTarjeta noImprimir">
-                <h3>Documento de Factura <span id="visorNumeroFactura">-</span></h3>
-                <div class="accionesCabeceraTarjeta">
-                    <button type="button" class="botonPrincipal botonEnlace" id="botonImprimirFactura">Imprimir / Guardar PDF</button>
-                    <button type="button" class="botonSecundario" id="botonCerrarVisorFactura">Cerrar Vista</button>
-                </div>
-            </div>
-
-            <div id="contenedorDocumentoFactura"></div>
-        </section>
 
         <!-- INTERVENCIONES COMPLETADAS PENDIENTES DE FACTURAR -->
         <section class="tarjetaPanel noImprimir">
@@ -198,7 +107,7 @@
     </main>
 
     <script src="../js/auth.js"></script>
-    <script src="../js/componentes.js"></script>
-    <script src="../js/facturasOficina.js"></script>
+    <script src="../js/componentes.js?v=2"></script>
+    <script src="../js/facturasOficina.js?v=4"></script>
 </body>
 </html>

@@ -10,11 +10,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const mecanico = await verificarSesion('mecanico');
     if (!mecanico) return;
 
-    const spanEspecialidad = document.getElementById('especialidadMecanico');
-    if (spanEspecialidad && mecanico.especialidad) {
-        spanEspecialidad.textContent = `Mecánico · ${mecanico.especialidad}`;
-    }
-
     await cargarHojaTrabajo();
 
     const filtroEstado = document.getElementById('filtroEstadoMecanico');
@@ -69,7 +64,7 @@ async function cargarHojaTrabajo() {
     }
 
     intervencionesAsignadas = respuesta.datos || [];
-    actualizarResumenMecanico(intervencionesAsignadas);
+    document.getElementById('contadorIntervenciones').textContent = intervencionesAsignadas.length;
     renderizarTablaMecanico(intervencionesAsignadas);
 
     if (citaActiva) {
@@ -79,18 +74,6 @@ async function cargarHojaTrabajo() {
             pintarCabeceraFicha(citaActualizada);
         }
     }
-}
-
-function actualizarResumenMecanico(lista) {
-    const enProceso = lista.filter((c) => c.estado === 'en_proceso').length;
-    const completadas = lista.filter((c) => c.estado === 'completada').length;
-    const horasTotales = lista.reduce((acum, c) => acum + parseFloat(c.horas_trabajo || 0), 0);
-
-    document.getElementById('resumenMecanicoProceso').textContent = enProceso;
-    document.getElementById('resumenMecanicoCompletadas').textContent = completadas;
-    document.getElementById('resumenMecanicoHoras').textContent = `${horasTotales.toFixed(2)} h`;
-    document.getElementById('resumenMecanicoTotal').textContent = lista.length;
-    document.getElementById('contadorIntervenciones').textContent = lista.length;
 }
 
 function renderizarTablaMecanico(lista) {

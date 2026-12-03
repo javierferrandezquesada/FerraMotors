@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Panel de Administración</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=4">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Administrador</span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelAdmin.html" class="itemNavegacion activo">Usuarios</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Administrador</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+
+        <!-- ==================================================================
+             USUARIOS Y ROLES
+             ================================================================== -->
+
+        <!-- LISTADO DE USUARIOS -->
+        <section class="tarjetaPanel">
+            <div class="cabeceraTarjeta">
+                <h3>Usuarios del Sistema (<span id="contadorUsuariosAdmin">0</span>)</h3>
+                <!-- Buscador de Usuarios -->
+                <div class="accionesCabeceraTarjeta">
+                    <input type="text" id="buscarUsuarioAdmin" class="inputBuscadorPanel" placeholder="Buscar nombre, email o rol...">
+                </div>
+            </div>
+
+            <div class="tablaContenedor">
+                <table class="tablaPanel">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Teléfono</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaUsuariosAdmin">
+                        <tr>
+                            <td colspan="6">Cargando usuarios...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="paginacionUsuariosAdmin" style="margin-top: 1rem;"></div>
+
+            <div style="margin-top: 1rem;">
+                <button type="button" class="botonSecundario" onclick="window.location.href = 'registroUsuario.html'">Añadir usuario</button>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/componentes.js"></script>
+    <script src="../js/panelAdmin.js?v=2"></script>
+</body>
+</html>

@@ -77,21 +77,6 @@ switch ($accion) {
                 $params[':mecanico_id'] =$mecanico->getId();
             }
 
-            // Resumen global de estados antes de aplicar el filtro de estado o paginación
-            $sqlResumen = "SELECT c.estado, COUNT(*) AS total
-                           FROM citas c
-                           LEFT JOIN vehiculos v ON c.vehiculo_id = v.id
-                           $where
-                           GROUP BY c.estado";
-            $stmtRes =$conexion->prepare($sqlResumen);$stmtRes->execute($params);$resumen = ['pendiente' => 0, 'en_proceso' => 0, 'completada' => 0, 'cancelada' => 0, 'total' => 0];
-            while ($rowRes =$stmtRes->fetch(PDO::FETCH_ASSOC)) {
-                $est =$rowRes['estado'];
-                $cant = (int)$rowRes['total'];
-                if (isset($resumen[$est])) {$resumen[$est] =$cant;
-                }
-                $resumen['total'] +=$cant;
-            }
-
             if (!empty($datos['estado'])) {$where .= " AND c.estado = :estado";
                 $params[':estado'] = trim($datos['estado']);
             }
@@ -208,7 +193,6 @@ switch ($accion) {
                 'success'        => true,
                 'msg'            => 'Listado de citas obtenido correctamente.',
                 'datos'          => $citasSalida,
-                'resumen'        => $resumen,
                 'totalRegistros' => $totalRegistros,
                 'totalPaginas'   => $totalPaginas,
                 'paginaActual'   => $paginaActual
@@ -257,6 +241,65 @@ switch ($accion) {
                 'logged'  => true,
                 'success' => false,
                 'msg'     => 'Error SQL al listar mecánicos: ' . $e->getMessage()
+            ];
+        }
+        echo json_encode($arraySalida);
+        break;
+
+    // Devuelve una cita concreta con su cliente, vehículo y mecánico (solo oficina/administrador)
+    case 'obtener':
+        try {
+            $idCita = isset($datos['id']) ? (int)$datos['id'] : 0;
+
+            if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'No tienes permiso para consultar esta cita.'
+                ];
+            } else if ($idCita <= 0) {
+                $arraySalida = [
+                    'logged'  => true,
+                    'success' => false,
+                    'msg'     => 'Debes indicar el identificador de la cita.'
+                ];
+            } else {
+                $citas = Cita::obtenerCitas(['id' => $idCita]);
+
+                if (empty($citas)) {
+                    $arraySalida = [
+                        'logged'  => true,
+                        'success' => false,
+                        'msg'     => 'La cita indicada no existe.'
+                    ];
+                } else {
+                    $cita = $citas[0];
+                    $vehiculo = $cita->getVehiculo();
+                    $clienteCita = $vehiculo?->getCliente();
+
+                    $arraySalida = [
+                        'logged'  => true,
+                        'success' => true,
+                        'msg'     => 'Cita obtenida correctamente.',
+                        'datos'   => [
+                            'id'             => $cita->getId(),
+                            'fecha_hora'     => $cita->getFechaHora(),
+                            'motivo'         => $cita->getMotivo(),
+                            'estado'         => $cita->getEstado(),
+                            'mecanico_id'    => $cita->getMecanicoId(),
+                            'cliente_nombre' => $clienteCita?->getNombre() ?? 'N/D',
+                            'cliente_dni'    => $clienteCita?->getDni() ?? '-',
+                            'vehiculo'       => $vehiculo ? ($vehiculo->getMarca() . ' ' . $vehiculo->getModelo()) : 'Vehículo',
+                            'matricula'      => $vehiculo?->getMatricula() ?? '-'
+                        ]
+                    ];
+                }
+            }
+        } catch (Exception $e) {
+            $arraySalida = [
+                'logged'  => true,
+                'success' => false,
+                'msg'     => 'Error al obtener la cita: ' . $e->getMessage()
             ];
         }
         echo json_encode($arraySalida);

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Administrador - Editar Usuario</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=4">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Administrador</span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelAdmin.html" class="itemNavegacion activo">Usuarios</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Administrador</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+        <section class="tarjetaPanel tarjetaFormularioCentrada">
+            <div class="cabeceraTarjeta">
+                <h3>Editar Usuario #<span id="edit_usuario_id_texto">-</span></h3>
+                <a href="panelAdmin.html" class="botonSecundario botonEnlace">← Volver</a>
+            </div>
+
+            <form id="formularioEditarUsuario" class="formularioPanel">
+                <input type="hidden" id="edit_usuario_id">
+
+                <div class="filaFormulario">
+                    <div class="grupoFormulario">
+                        <label for="edit_usuario_nombre">Nombre completo</label>
+                        <input type="text" id="edit_usuario_nombre" required>
+                    </div>
+                    <div class="grupoFormulario">
+                        <label for="edit_usuario_email">Correo electrónico</label>
+                        <input type="email" id="edit_usuario_email" required>
+                    </div>
+                </div>
+
+                <div class="filaFormulario">
+                    <div class="grupoFormulario">
+                        <label for="edit_usuario_telefono">Teléfono</label>
+                        <input type="text" id="edit_usuario_telefono" required>
+                    </div>
+                    <div class="grupoFormulario">
+                        <label for="edit_usuario_rol">Rol</label>
+                        <select id="edit_usuario_rol" required>
+                            <option value="cliente">Cliente</option>
+                            <option value="mecanico">Mecánico</option>
+                            <option value="oficina">Oficina</option>
+                            <option value="administrador">Administrador</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filaFormulario">
+                    <div class="grupoFormulario">
+                        <label for="edit_usuario_dni">DNI (si pasa a cliente)</label>
+                        <input type="text" id="edit_usuario_dni" placeholder="Opcional">
+                    </div>
+                    <div class="grupoFormulario">
+                        <label for="edit_usuario_especialidad">Especialidad (si pasa a mecánico)</label>
+                        <input type="text" id="edit_usuario_especialidad" value="Mecánica General">
+                    </div>
+                </div>
+
+                <div class="accionesFormularioPanel">
+                    <button type="submit" class="botonPrincipal">Guardar Cambios</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="../js/auth.js"></script>
+    <script src="../js/editarUsuario.js"></script>
+</body>
+</html>

@@ -12,18 +12,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (filtroEstado) {
         filtroEstado.addEventListener('change', cargarFacturasCliente);
     }
-
-    const btnCerrarVisor = document.getElementById('botonCerrarVisorCliente');
-    if (btnCerrarVisor) {
-        btnCerrarVisor.addEventListener('click', () => {
-            document.getElementById('seccionDetalleFacturaCliente').classList.add('oculto');
-        });
-    }
-
-    const btnImprimir = document.getElementById('botonImprimirFacturaCliente');
-    if (btnImprimir) {
-        btnImprimir.addEventListener('click', () => window.print());
-    }
 });
 
 async function cargarFacturasCliente() {
@@ -42,22 +30,8 @@ async function cargarFacturasCliente() {
     }
 
     const facturas = respuesta.datos || [];
-    actualizarResumenCliente(facturas);
-    renderizarTablaFacturasCliente(facturas);
-}
-
-function actualizarResumenCliente(facturas) {
-    const pendientes = facturas.filter((f) => f.estado_pago === 'pendiente').length;
-    const pagadas = facturas.filter((f) => f.estado_pago === 'pagado').length;
-    const importeTotal = facturas
-        .filter((f) => f.estado_pago !== 'anulado')
-        .reduce((acc, f) => acc + parseFloat(f.total || 0), 0);
-
-    document.getElementById('clienteFacturasPendientes').textContent = pendientes;
-    document.getElementById('clienteFacturasPagadas').textContent = pagadas;
-    document.getElementById('clienteFacturasTotal').textContent = facturas.length;
-    document.getElementById('clienteImporteTotal').textContent = formatearEuros(importeTotal);
     document.getElementById('contadorFacturasCliente').textContent = facturas.length;
+    renderizarTablaFacturasCliente(facturas);
 }
 
 function renderizarTablaFacturasCliente(facturas) {
@@ -82,29 +56,9 @@ function renderizarTablaFacturasCliente(facturas) {
             <td><strong>${formatearEuros(f.total)}</strong></td>
             <td>${badgeEstadoPago(f.estado_pago)}</td>
             <td>
-                <button type="button" class="botonSecundario" onclick="verFacturaCliente(${f.id})">Ver / Imprimir</button>
+                <button type="button" class="botonSecundario" onclick="window.location.href = 'verFactura.html?id=${f.id}'">Ver / Imprimir</button>
             </td>
         `;
         cuerpoTabla.appendChild(fila);
     });
-}
-
-async function verFacturaCliente(facturaId) {
-    const respuesta = await peticionAPI(URL_FACTURAS_CLIENTE_SW, {
-        accion: 'detalle',
-        id: facturaId
-    });
-
-    if (!respuesta || !respuesta.success || !respuesta.datos) {
-        alert(respuesta?.msg || 'No se pudo cargar el detalle de la factura.');
-        return;
-    }
-
-    const f = respuesta.datos;
-    document.getElementById('visorNumeroFacturaCliente').textContent = f.numero_factura;
-    document.getElementById('contenedorDocumentoFacturaCliente').innerHTML = generarHtmlFactura(f);
-
-    const seccionVisor = document.getElementById('seccionDetalleFacturaCliente');
-    seccionVisor.classList.remove('oculto');
-    seccionVisor.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
