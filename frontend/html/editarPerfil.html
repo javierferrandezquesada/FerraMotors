@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Editar Mis Datos</title>
+    <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Cliente</span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelCliente.html" class="itemNavegacion activo">Mi Perfil</a>
+            <a href="vehiculos.html" class="itemNavegacion">Mis Vehículos</a>
+            <a href="citas.html" class="itemNavegacion">Mis Citas</a>
+            <a href="facturas.html" class="itemNavegacion">Facturación</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Cliente</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+        <section class="tarjetaPanel tarjetaFormularioCentrada">
+            <div class="cabeceraTarjeta">
+                <h3>Editar Datos Personales</h3>
+                <a href="panelCliente.html" class="botonSecundario botonEnlace">← Volver</a>
+            </div>
+
+            <form id="formularioEditarPerfil" class="formularioPanel">
+                <div class="filaFormulario">
+                    <div class="grupoFormulario">
+                        <label for="perfil_nombre">Nombre completo</label>
+                        <input type="text" id="perfil_nombre" required>
+                    </div>
+                    <div class="grupoFormulario">
+                        <label for="perfil_telefono">Teléfono</label>
+                        <input type="text" id="perfil_telefono" required>
+                    </div>
+                </div>
+
+                <div class="filaFormulario">
+                    <div class="grupoFormulario">
+                        <label for="perfil_dni">DNI / NIF</label>
+                        <input type="text" id="perfil_dni" required>
+                    </div>
+                </div>
+
+                <div class="accionesFormularioPanel">
+                    <button type="submit" class="botonPrincipal">Guardar Cambios</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="../js/auth.js?v=2"></script>
+    <script src="../js/editarPerfil.js"></script>
+</body>
+</html>

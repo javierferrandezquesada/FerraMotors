@@ -41,7 +41,7 @@
         <section class="tarjetaPanel tarjetaPerfilGrande">
             <div class="cabeceraTarjeta">
                 <h3>Información del Cliente</h3>
-                <button type="button" class="botonSecundario" id="botonEditarPerfil">Editar Datos</button>
+                <a href="editarPerfil.html" class="botonSecundario botonEnlace">Editar Datos</a>
             </div>
 
             <div class="wrapperPerfil">
@@ -74,39 +74,10 @@
             </div>
         </section>
 
-        <!-- EDITAR DATOS PERSONALES DEL CLIENTE -->
-        <section class="tarjetaPanel oculto" id="seccionEditarPerfilCliente">
-            <div class="cabeceraTarjeta">
-                <h3>Editar Datos Personales</h3>
-            </div>
-
-            <form id="formularioEditarPerfilCliente" class="formularioPanel">
-                <div class="filaFormulario" style="display: grid; grid-template-columns: repeat(3, 1fr);">
-                    <div class="grupoFormulario">
-                        <label for="perfil_nombre">Nombre completo</label>
-                        <input type="text" id="perfil_nombre" required>
-                    </div>
-                    <div class="grupoFormulario">
-                        <label for="perfil_telefono">Teléfono</label>
-                        <input type="text" id="perfil_telefono" required>
-                    </div>
-                    <div class="grupoFormulario">
-                        <label for="perfil_dni">DNI / NIF</label>
-                        <input type="text" id="perfil_dni" required>
-                    </div>
-                </div>
-
-                <div class="accionesFormularioPanel" style="gap: 0.75rem; align-items: center;">
-                    <button type="button" class="botonSecundario" id="botonCancelarPerfil" style="margin-top: 0;">Cancelar</button>
-                    <button type="submit" class="botonPrincipal" style="margin-top: 0;">Guardar Cambios</button>
-                </div>
-            </form>
-        </section>
-
     </main>
 
     <script src="../js/auth.js?v=2"></script>
     <script src="../js/componentes.js"></script>
-    <script src="../js/panelCliente.js?v=2"></script>
+    <script src="../js/panelCliente.js?v=3"></script>
 </body>
 </html>
