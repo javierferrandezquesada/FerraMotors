@@ -4,7 +4,7 @@ let citasCargadas = [];
 let paginaCitasActual = 1;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const usuario = await verificarSesion('oficina');
+    const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
 
     await cargarCitasOficina(1);
@@ -27,22 +27,21 @@ async function cargarCitasOficina(pagina = 1) {
     const cuerpoTabla = document.getElementById('cuerpoTablaCitasOficina');
     const divPaginacion = document.getElementById('paginacionCitasOficina');
 
-    const payload = {
+    const datosEnvio = {
         accion: 'listar',
         pagina: paginaCitasActual
     };
     if (filtroEstado) {
-        payload.estado = filtroEstado;
+        datosEnvio.estado = filtroEstado;
     }
 
-    const respuesta = await peticionAPI(URL_CITAS_OFICINA_SW, payload);
+    const respuesta = await peticionAPI(URL_CITAS_OFICINA_SW, datosEnvio);
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="7">${respuesta?.msg || 'No se pudieron cargar las citas.'}</td></tr>`;
         return;
     }
 
     citasCargadas = respuesta.datos || [];
-    document.getElementById('contadorCitasOficina').textContent = respuesta.totalRegistros ?? citasCargadas.length;
     renderizarTablaCitasOficina(citasCargadas);
     pintarBotonesPaginacion(divPaginacion, respuesta.paginaActual, respuesta.totalPaginas, 'cargarCitasOficina');
 }

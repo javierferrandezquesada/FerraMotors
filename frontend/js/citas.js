@@ -4,7 +4,6 @@ const URL_CITAS_SW = '../../backend/endpoints/citas_sw.php';
 const URL_VEHICULOS_CITAS_SW = '../../backend/endpoints/vehiculos_sw.php';
 
 const cuerpoTablaCitas = document.getElementById('cuerpoTablaCitas');
-const contadorCitas = document.getElementById('contadorCitas');
 const formularioCita = document.getElementById('formularioCita');
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -126,8 +125,6 @@ async function cargarCitas() {
 }
 
 function renderizarTablaCitas(citas) {
-    if (contadorCitas) contadorCitas.textContent = citas.length;
-
     if (citas.length === 0) {
         cuerpoTablaCitas.innerHTML = '<tr><td colspan="6">Aún no tienes citas registradas. Pulsa en "+ Registrar Cita" para solicitar la primera.</td></tr>';
         return;

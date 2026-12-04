@@ -1,7 +1,6 @@
 const URL_VEHICULOS_SW = '../../backend/endpoints/vehiculos_sw.php';
 
 const cuerpoTablaVehiculos = document.getElementById('cuerpoTablaVehiculos');
-const contadorVehiculos = document.getElementById('contadorVehiculos');
 const formularioVehiculo = document.getElementById('formularioVehiculo');
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -31,8 +30,6 @@ async function cargarVehiculos() {
 }
 
 function renderizarTablaVehiculos(vehiculos) {
-    if (contadorVehiculos) contadorVehiculos.textContent = vehiculos.length;
-
     if (vehiculos.length === 0) {
         cuerpoTablaVehiculos.innerHTML = '<tr><td colspan="6">Aún no tienes vehículos registrados. Pulsa en "+ Registrar Vehículo" para añadir el primero.</td></tr>';
         return;

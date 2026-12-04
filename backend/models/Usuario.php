@@ -106,14 +106,14 @@ class Usuario {
         $stmt->execute();
 
         $usuarios = [];
-        while ($fila = $stmt->fetch(PDO::FETCH_OBJ)) {
+        while ($registroUsuario = $stmt->fetch(PDO::FETCH_OBJ)) {
             $usuarios[] = new Usuario(
-                $fila->id,
-                $fila->nombre,
-                $fila->email,
-                $fila->telefono,
+                $registroUsuario->id,
+                $registroUsuario->nombre,
+                $registroUsuario->email,
+                $registroUsuario->telefono,
                 null,
-                $fila->rol
+                $registroUsuario->rol
             );
         }
         return $usuarios;
@@ -135,19 +135,19 @@ class Usuario {
         $sql = "SELECT * FROM usuarios WHERE email = :email LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':email' => $email]);
-        $fila = $stmt->fetch(PDO::FETCH_OBJ);
+        $registroUsuario = $stmt->fetch(PDO::FETCH_OBJ);
 
-        if (!$fila) {
+        if (!$registroUsuario) {
             return null;
         }
 
         return new Usuario(
-            $fila->id,
-            $fila->nombre,
-            $fila->email,
-            $fila->telefono,
-            $fila->contrasena,
-            $fila->rol
+            $registroUsuario->id,
+            $registroUsuario->nombre,
+            $registroUsuario->email,
+            $registroUsuario->telefono,
+            $registroUsuario->contrasena,
+            $registroUsuario->rol
         );
     }
 
@@ -171,19 +171,19 @@ class Usuario {
                 LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':token' => $token]);
-        $fila = $stmt->fetch(PDO::FETCH_OBJ);
+        $registroUsuario = $stmt->fetch(PDO::FETCH_OBJ);
 
-        if (!$fila) {
+        if (!$registroUsuario) {
             return null;
         }
 
         return new Usuario(
-            $fila->id,
-            $fila->nombre,
-            $fila->email,
-            $fila->telefono,
+            $registroUsuario->id,
+            $registroUsuario->nombre,
+            $registroUsuario->email,
+            $registroUsuario->telefono,
             null,
-            $fila->rol
+            $registroUsuario->rol
         );
     }
 
@@ -314,19 +314,19 @@ class Usuario {
         $sql = "SELECT id, nombre, email, telefono, rol FROM usuarios WHERE id = :id LIMIT 1";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([':id' => $id]);
-        $fila = $stmt->fetch(PDO::FETCH_OBJ);
+        $registroUsuario = $stmt->fetch(PDO::FETCH_OBJ);
 
-        if (!$fila) {
+        if (!$registroUsuario) {
             return null;
         }
 
         return new Usuario(
-            $fila->id,
-            $fila->nombre,
-            $fila->email,
-            $fila->telefono,
+            $registroUsuario->id,
+            $registroUsuario->nombre,
+            $registroUsuario->email,
+            $registroUsuario->telefono,
             null,
-            $fila->rol
+            $registroUsuario->rol
         );
     }
 

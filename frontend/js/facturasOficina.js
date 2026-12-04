@@ -6,7 +6,7 @@ let citasPendientesFacturar = [];
 let facturasOficina = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const usuario = await verificarSesion('oficina');
+    const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
 
     await refrescarModuloFacturacion();
@@ -36,7 +36,6 @@ async function cargarCitasPendientesFacturar() {
     }
 
     citasPendientesFacturar = respuesta.datos || [];
-    document.getElementById('contadorPendientesFacturar').textContent = citasPendientesFacturar.length;
 
     if (citasPendientesFacturar.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="9">No hay intervenciones completadas pendientes de facturar.</td></tr>';
@@ -67,19 +66,18 @@ async function cargarFacturasOficina() {
     const filtroEstado = document.getElementById('filtroEstadoFacturaOficina').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaFacturasOficina');
 
-    const payload = { accion: 'listar' };
+    const datosEnvio = { accion: 'listar' };
     if (filtroEstado) {
-        payload.estado_pago = filtroEstado;
+        datosEnvio.estado_pago = filtroEstado;
     }
 
-    const respuesta = await peticionAPI(URL_FACTURAS_OFICINA_SW, payload);
+    const respuesta = await peticionAPI(URL_FACTURAS_OFICINA_SW, datosEnvio);
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="9">${respuesta?.msg || 'Error al cargar facturas.'}</td></tr>`;
         return;
     }
 
     facturasOficina = respuesta.datos || [];
-    document.getElementById('contadorFacturasOficina').textContent = facturasOficina.length;
 
     if (facturasOficina.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="9">No hay facturas emitidas con el filtro actual.</td></tr>';

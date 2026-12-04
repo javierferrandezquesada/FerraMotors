@@ -3,7 +3,7 @@
 const URL_CITAS_GESTION_SW = '../../backend/endpoints/citas_sw.php';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const usuario = await verificarSesion('oficina');
+    const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
 
     // El ID de la cita llega en la URL: gestionarCita.html?id=12

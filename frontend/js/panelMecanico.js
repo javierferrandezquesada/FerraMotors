@@ -52,19 +52,18 @@ async function cargarHojaTrabajo() {
     const filtroEstado = document.getElementById('filtroEstadoMecanico').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaMecanico');
 
-    const payload = { accion: 'listar' };
+    const datosEnvio = { accion: 'listar' };
     if (filtroEstado) {
-        payload.estado = filtroEstado;
+        datosEnvio.estado = filtroEstado;
     }
 
-    const respuesta = await peticionAPI(URL_CITAS_MECANICO_SW, payload);
+    const respuesta = await peticionAPI(URL_CITAS_MECANICO_SW, datosEnvio);
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="8">${respuesta?.msg || 'No se pudo cargar tu hoja de trabajo.'}</td></tr>`;
         return;
     }
 
     intervencionesAsignadas = respuesta.datos || [];
-    document.getElementById('contadorIntervenciones').textContent = intervencionesAsignadas.length;
     renderizarTablaMecanico(intervencionesAsignadas);
 
     if (citaActiva) {

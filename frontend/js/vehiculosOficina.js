@@ -5,7 +5,7 @@ const URL_VEHICULOS_OFICINA_SW = '../../backend/endpoints/vehiculos_sw.php';
 let paginaVehiculosActual = 1;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const usuario = await verificarSesion('oficina');
+    const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
 
     await cargarVehiculosOficina(1);
@@ -51,7 +51,6 @@ async function cargarVehiculosOficina(pagina = 1) {
     }
 
     const vehiculos = respuesta.datos || [];
-    document.getElementById('contadorVehiculosOficina').textContent = respuesta.totalRegistros ?? vehiculos.length;
 
     if (vehiculos.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="6">No se encontraron vehículos.</td></tr>';

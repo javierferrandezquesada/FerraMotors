@@ -3,7 +3,7 @@
 const URL_FACTURAS_VER_SW = '../../backend/endpoints/facturas_sw.php';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Sin rol fijo: entran oficina y cliente. El servidor decide qué factura puede ver cada uno
+    // Sin rol fijo: entran cliente, oficina y administrador. El servidor decide qué factura puede ver cada uno
     const usuario = await verificarSesion();
     if (!usuario) return;
 

@@ -13,8 +13,11 @@ function expulsarALogin() {
     window.location.href = 'login.html';
 }
 
-// Wrapper genérico para peticiones POST JSON enviando el token cuando la ruta es privada
-async function peticionAPI(urlEndpoint, payload = {}, requiereToken = true) {
+// peticionAPI = "petición a la API": el fetch común de todo el proyecto, para no repetirlo en cada archivo.
+// Recibe la URL del servicio web (_sw.php) y los datos a enviar (con la accion), les añade el token
+// del localStorage, hace el fetch y devuelve la respuesta del PHP (su $arraySalida) ya convertida en objeto.
+// Si el servidor dice que la sesión no vale (logged: false), manda al login.
+async function peticionAPI(urlEndpoint, datosEnvio = {}, requiereToken = true) {
     const token = obtenerToken();
 
     if (requiereToken && !token) {
@@ -22,7 +25,7 @@ async function peticionAPI(urlEndpoint, payload = {}, requiereToken = true) {
         return { logged: false, success: false, msg: 'No hay token activo.' };
     }
 
-    const cuerpoPeticion = token ? { ...payload, token: token } : payload;
+    const cuerpoPeticion = token ? { ...datosEnvio, token: token } : datosEnvio;
 
     const respuesta = await fetch(urlEndpoint, {
         method: 'POST',
@@ -43,6 +46,7 @@ async function peticionAPI(urlEndpoint, payload = {}, requiereToken = true) {
 }
 
 // Comprueba el token al cargar una vista privada y pinta datos comunes de cabecera
+// rolRequerido puede ser un texto ('cliente') o una lista de roles (['oficina', 'administrador'])
 async function verificarSesion(rolRequerido = null) {
     const data = await peticionAPI(URL_AUTH_SW, { accion: 'verificarToken' });
 
@@ -51,7 +55,8 @@ async function verificarSesion(rolRequerido = null) {
         return null;
     }
 
-    if (rolRequerido && data.datos.rol !== rolRequerido) {
+    const rolesPermitidos = Array.isArray(rolRequerido) ? rolRequerido : [rolRequerido];
+    if (rolRequerido && !rolesPermitidos.includes(data.datos.rol)) {
         expulsarALogin();
         return null;
     }
@@ -61,6 +66,13 @@ async function verificarSesion(rolRequerido = null) {
         spanNombre.textContent = data.datos.nombre;
     }
 
+    // El administrador reutiliza las vistas de oficina: se adapta la cabecera
+    const paginasOficina = ['panelOficina.html', 'gestionarCita.html', 'vehiculosOficina.html', 'facturasOficina.html', 'emitirFactura.html'];
+    const paginaActual = window.location.pathname.split('/').pop();
+    if (data.datos.rol === 'administrador' && paginasOficina.includes(paginaActual)) {
+        adaptarCabeceraAdministrador();
+    }
+
     const btnSalir = document.getElementById('botonCerrarSesion');
     if (btnSalir && !btnSalir.dataset.listenerAsignado) {
         btnSalir.dataset.listenerAsignado = 'true';
@@ -68,6 +80,24 @@ async function verificarSesion(rolRequerido = null) {
     }
 
     return data.datos;
+}
+
+// Cambia la pastilla y el rol de la cabecera y añade el enlace "Usuarios" al menú
+function adaptarCabeceraAdministrador() {
+    const pastilla = document.querySelector('.marcaCabecera .pillEstado');
+    if (pastilla) {
+        pastilla.textContent = 'Panel Administrador';
+    }
+
+    const spanRol = document.querySelector('.badgeUsuario .rolUsuario');
+    if (spanRol) {
+        spanRol.textContent = 'Administrador';
+    }
+
+    const nav = document.querySelector('.navegacionPanel');
+    if (nav && !nav.querySelector('a[href="panelAdmin.html"]')) {
+        nav.insertAdjacentHTML('afterbegin', '<a href="panelAdmin.html" class="itemNavegacion">Usuarios</a>');
+    }
 }
 
 // Cierra sesión en el backend y limpia el navegador

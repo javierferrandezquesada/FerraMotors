@@ -18,19 +18,18 @@ async function cargarFacturasCliente() {
     const filtroEstado = document.getElementById('filtroEstadoFacturaCliente').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaFacturasCliente');
 
-    const payload = { accion: 'listar' };
+    const datosEnvio = { accion: 'listar' };
     if (filtroEstado) {
-        payload.estado_pago = filtroEstado;
+        datosEnvio.estado_pago = filtroEstado;
     }
 
-    const respuesta = await peticionAPI(URL_FACTURAS_CLIENTE_SW, payload);
+    const respuesta = await peticionAPI(URL_FACTURAS_CLIENTE_SW, datosEnvio);
     if (!respuesta || !respuesta.success) {
         cuerpoTabla.innerHTML = `<tr><td colspan="10">${respuesta?.msg || 'No se pudieron cargar tus facturas.'}</td></tr>`;
         return;
     }
 
     const facturas = respuesta.datos || [];
-    document.getElementById('contadorFacturasCliente').textContent = facturas.length;
     renderizarTablaFacturasCliente(facturas);
 }
 

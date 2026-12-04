@@ -41,7 +41,6 @@ async function cargarUsuariosAdmin(pagina = 1) {
     }
 
     usuariosCargados = respuesta.datos || [];
-    document.getElementById('contadorUsuariosAdmin').textContent = respuesta.totalRegistros ?? usuariosCargados.length;
 
     if (usuariosCargados.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="6">No se encontraron usuarios.</td></tr>';

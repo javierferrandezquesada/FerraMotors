@@ -3,7 +3,7 @@
 const URL_FACTURAS_EMITIR_SW = '../../backend/endpoints/facturas_sw.php';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const usuario = await verificarSesion('oficina');
+    const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
 
     // El ID de la cita llega en la URL: emitirFactura.html?cita_id=7
