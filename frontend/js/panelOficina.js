@@ -1,8 +1,5 @@
 const URL_CITAS_OFICINA_SW = '../../backend/endpoints/citas_sw.php';
 
-let citasCargadas = [];
-let paginaCitasActual = 1;
-
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
@@ -12,7 +9,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const filtroEstado = document.getElementById('filtroEstadoOficina');
     if (filtroEstado) {
         filtroEstado.addEventListener('change', () => {
-            paginaCitasActual = 1;
             cargarCitasOficina(1);
         });
     }
@@ -22,14 +18,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 // CITAS (PAGINACIÓN EN PHP CADA 5 REGISTROS)
 // ============================================================================
 async function cargarCitasOficina(pagina = 1) {
-    paginaCitasActual = pagina;
     const filtroEstado = document.getElementById('filtroEstadoOficina').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaCitasOficina');
     const divPaginacion = document.getElementById('paginacionCitasOficina');
 
     const datosEnvio = {
         accion: 'listar',
-        pagina: paginaCitasActual
+        pagina: pagina
     };
     if (filtroEstado) {
         datosEnvio.estado = filtroEstado;
@@ -41,8 +36,8 @@ async function cargarCitasOficina(pagina = 1) {
         return;
     }
 
-    citasCargadas = respuesta.datos || [];
-    renderizarTablaCitasOficina(citasCargadas);
+    const citas = respuesta.datos || [];
+    renderizarTablaCitasOficina(citas);
     pintarBotonesPaginacion(divPaginacion, respuesta.paginaActual, respuesta.totalPaginas, 'cargarCitasOficina');
 }
 

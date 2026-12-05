@@ -92,25 +92,88 @@ class Vehiculo {
         return $this->tipo;
     }
 
-    public static function obtenerVehiculos(array $filtros = []): array {
-        $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT * FROM vehiculos WHERE TRUE";
+    /**
+     * Monta el WHERE del listado a partir de los filtros que le pasa el servicio web.
+     * Se usa en contarVehiculos() y en obtenerVehiculos() para que los dos apliquen el mismo filtro.
+     *
+     * @param array $filtros 'cliente_id' (solo sus vehículos) y 'buscar' (texto del buscador).
+     * @return array ['where' => texto del WHERE, 'params' => valores de la sentencia preparada]
+     */
+    private static function montarFiltros(array $filtros): array {
+        $where = "WHERE TRUE";
         $params = [];
 
+        // Si es un cliente, solo sus vehículos
         if (!empty($filtros['cliente_id'])) {
-            $sql .= " AND cliente_id = :cliente_id";
+            $where .= " AND v.cliente_id = :cliente_id";
             $params[':cliente_id'] = $filtros['cliente_id'];
         }
 
-        if (!empty($filtros['matricula'])) {
-            $sql .= " AND matricula LIKE :matricula";
-            $params[':matricula'] = '%' . $filtros['matricula'] . '%';
+        // Buscador: el texto puede estar en la matrícula, la marca, el modelo o el nombre del dueño
+        if (!empty($filtros['buscar'])) {
+            $where .= " AND (v.matricula LIKE :buscar OR v.marca LIKE :buscar OR v.modelo LIKE :buscar OR u.nombre LIKE :buscar)";
+            $params[':buscar'] = '%' . $filtros['buscar'] . '%';
         }
 
-        $sql .= " ORDER BY id DESC";
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
+     * Cuenta cuántos vehículos cumplen los filtros (para calcular el número de páginas).
+     *
+     * @param array $filtros Mismos filtros que obtenerVehiculos().
+     * @return int Número total de vehículos encontrados.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function contarVehiculos(array $filtros = []): int {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $filtro = self::montarFiltros($filtros);
+
+        $sql = "SELECT COUNT(*)
+                FROM vehiculos v
+                LEFT JOIN clientes cl ON v.cliente_id = cl.id
+                LEFT JOIN usuarios u ON cl.usuario_id = u.id
+                " . $filtro['where'];
 
         $stmt = $conexion->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($filtro['params']);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Devuelve los vehículos que cumplen los filtros como objetos Vehiculo.
+     * Si $pagina es mayor que 0, devuelve solo los de esa página (LIMIT / OFFSET).
+     *
+     * @param array $filtros 'cliente_id' y 'buscar'.
+     * @param int $pagina Página pedida (0 = todos, sin paginar).
+     * @param int $porPagina Registros por página.
+     * @return Vehiculo[] Array de instancias de Vehiculo.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function obtenerVehiculos(array $filtros = [], int $pagina = 0, int $porPagina = 5): array {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $filtro = self::montarFiltros($filtros);
+
+        $sql = "SELECT v.*
+                FROM vehiculos v
+                LEFT JOIN clientes cl ON v.cliente_id = cl.id
+                LEFT JOIN usuarios u ON cl.usuario_id = u.id
+                " . $filtro['where'] . "
+                ORDER BY v.id DESC";
+
+        if ($pagina > 0) {
+            $sql .= " LIMIT :limit OFFSET :offset";
+        }
+
+        $stmt = $conexion->prepare($sql);
+        foreach ($filtro['params'] as $clave => $valor) {
+            $stmt->bindValue($clave, $valor);
+        }
+        if ($pagina > 0) {
+            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', ($pagina - 1) * $porPagina, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         $vehiculos = [];
         while ($fila = $stmt->fetch(PDO::FETCH_OBJ)) {

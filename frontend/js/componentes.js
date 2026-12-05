@@ -37,11 +37,6 @@ function badgeEstadoCita(estado) {
     }
 }
 
-// Alias por si algún archivo llama a obtenerBadgeEstadoCita
-function obtenerBadgeEstadoCita(estado) {
-    return badgeEstadoCita(estado);
-}
-
 // Etiqueta HTML para el estado de pago de una factura
 function badgeEstadoPago(estado) {
     switch (estado) {
@@ -54,11 +49,6 @@ function badgeEstadoPago(estado) {
         default:
             return `<span class="pillEstado">${estado}</span>`;
     }
-}
-
-// Alias por si algún archivo llama a obtenerBadgeEstadoPago
-function obtenerBadgeEstadoPago(estado) {
-    return badgeEstadoPago(estado);
 }
 
 // Convierte 'HH:MM' a minutos desde las 00:00

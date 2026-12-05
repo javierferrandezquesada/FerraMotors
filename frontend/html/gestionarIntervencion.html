@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerraMotors - Gestionar Intervención</title>
+    <link rel="stylesheet" href="../css/estilos.css?v=3">
+</head>
+<body class="cuerpoPanel">
+
+    <!-- CABECERA PRINCIPAL -->
+    <header class="cabeceraPanel">
+        <div class="marcaCabecera">
+            <div class="contenedorLogo">
+                <img src="../img/logo.png" alt="FerraMotors Logo" class="logoPequeno">
+            </div>
+            <span class="tituloMarca">FERRA<b>MOTORS</b></span>
+            <span class="pillEstado estadoCancelada" style="margin-left: 0.5rem;">Panel Mecánico</span>
+        </div>
+
+        <nav class="navegacionPanel">
+            <a href="panelMecanico.html" class="itemNavegacion activo">Hoja de Trabajo</a>
+        </nav>
+
+        <div class="badgeUsuario">
+            <div class="infoUsuario">
+                <span class="nombreUsuario" id="usuarioNombre">Cargando...</span>
+                <span class="rolUsuario">Mecánico</span>
+            </div>
+            <button class="botonSalir" id="botonCerrarSesion" title="Cerrar Sesión">Salir</button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="contenedorPanel">
+
+        <section class="tarjetaPanel">
+            <div class="cabeceraTarjeta">
+                <h3>Orden de Trabajo #<span id="detalleOrdenId">-</span></h3>
+                <a href="panelMecanico.html" class="botonSecundario botonEnlace">← Volver</a>
+            </div>
+
+            <input type="hidden" id="intervencion_id">
+
+            <div class="infoDetalleCita" id="gridFichaVehiculoAveria"></div>
+
+            <!-- BLOQUES DE HORAS Y ESTADO -->
+            <div class="gridFormulariosOrden">
+                <form id="formularioHorasMecanico" class="bloqueSubformulario">
+                    <div class="grupoFormulario">
+                        <label for="mecanico_horas_trabajo">Horas de Mano de Obra (ej. 1.50)</label>
+                        <input type="number" id="mecanico_horas_trabajo" step="0.25" min="0" max="999" required>
+                    </div>
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" class="botonPrincipal">Guardar Horas</button>
+                    </div>
+                </form>
+
+                <form id="formularioEstadoMecanico" class="bloqueSubformulario">
+                    <div class="grupoFormulario">
+                        <label for="mecanico_estado">Estado de la Reparación</label>
+                        <select id="mecanico_estado" required>
+                            <option value="en_proceso">En Proceso (En taller)</option>
+                            <option value="completada">Completada (Lista para facturar)</option>
+                        </select>
+                    </div>
+                    <div class="accionesFormularioPanel">
+                        <button type="submit" class="botonPrincipal">Actualizar Estado</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- BLOQUE DE MATERIALES / RECAMBIOS CONSUMIDOS -->
+            <div class="bloqueMaterialesOrden">
+                <h4 class="subtituloBloqueOrden">Recambios y Materiales Consumidos</h4>
+
+                <form id="formularioMaterialMecanico" class="filaAsignarMaterial">
+                    <div class="grupoFormulario campoRecambioSelect">
+                        <label for="select_recambio_id">Seleccionar Pieza del Inventario</label>
+                        <select id="select_recambio_id" required>
+                            <option value="">Cargando catálogo de recambios...</option>
+                        </select>
+                    </div>
+
+                    <div class="grupoFormulario campoCantidadMaterial">
+                        <label for="material_cantidad">Unidades</label>
+                        <input type="number" id="material_cantidad" min="1" value="1" required>
+                    </div>
+
+                    <div class="grupoFormulario campoBotonMaterial">
+                        <label>&nbsp;</label>
+                        <button type="submit" id="botonAnadirMaterial" class="botonPrincipal">+ Añadir Pieza</button>
+                    </div>
+                </form>
+
+                <div class="tablaContenedor">
+                    <table class="tablaPanel">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Recambio</th>
+                                <th>Precio Unit.</th>
+                                <th>Cantidad</th>
+                                <th>Subtotal</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoTablaMaterialesCita">
+                            <tr>
+                                <td colspan="6">No se han imputado recambios en esta intervención.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="textoDerechaFuerte">Total Materiales Consumidos:</td>
+                                <td colspan="2"><strong id="totalMaterialesCita">0.00 €</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../js/auth.js?v=2"></script>
+    <script src="../js/componentes.js"></script>
+    <script src="../js/gestionarIntervencion.js"></script>
+</body>
+</html>

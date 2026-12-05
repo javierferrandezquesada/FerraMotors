@@ -2,8 +2,6 @@
 
 const URL_VEHICULOS_OFICINA_SW = '../../backend/endpoints/vehiculos_sw.php';
 
-let paginaVehiculosActual = 1;
-
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
@@ -13,7 +11,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnBuscarVehiculos = document.getElementById('btnBuscarVehiculosOficina');
     if (btnBuscarVehiculos) {
         btnBuscarVehiculos.addEventListener('click', () => {
-            paginaVehiculosActual = 1;
             cargarVehiculosOficina(1);
         });
     }
@@ -23,7 +20,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         inputBuscarVehiculo.addEventListener('keydown', (event) => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                paginaVehiculosActual = 1;
                 cargarVehiculosOficina(1);
             }
         });
@@ -34,7 +30,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 // VEHÍCULOS (BUSCADOR Y PAGINACIÓN EN PHP CADA 5 REGISTROS)
 // ============================================================================
 async function cargarVehiculosOficina(pagina = 1) {
-    paginaVehiculosActual = pagina;
     const buscar = document.getElementById('buscarVehiculoOficina').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaVehiculosOficina');
     const divPaginacion = document.getElementById('paginacionVehiculosOficina');
@@ -42,7 +37,7 @@ async function cargarVehiculosOficina(pagina = 1) {
     const respuesta = await peticionAPI(URL_VEHICULOS_OFICINA_SW, {
         accion: 'listar',
         buscar: buscar,
-        pagina: paginaVehiculosActual
+        pagina: pagina
     });
 
     if (!respuesta || !respuesta.success) {

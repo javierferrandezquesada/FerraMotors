@@ -19,7 +19,7 @@ require_once '../models/Mecanico.php';
 $contenido = file_get_contents('php://input');
 $datos = json_decode($contenido, true) ?: $_REQUEST;
 
-$accion = $datos['accion'] ?? $datos['action'] ?? '';
+$accion = $datos['accion'] ?? '';
 $arraySalida = [];
 
 switch ($accion) {
@@ -101,19 +101,11 @@ switch ($accion) {
                     'msg'     => 'El correo electrónico ya se encuentra registrado.'
                 ];
             } else {
-                $conexion = Conexion::getInstancia()->getConexion();
-                $conexion->beginTransaction();
-
+                // La clase inserta el usuario y su fila en 'clientes' dentro de una transacción
                 $nuevoUsuario = new Usuario(null, $nombre, $email, $telefono, $contrasena, 'cliente');
-                $nuevoUsuario->insertarUsuario();
-
-                $idUsuarioInsertado = $conexion->lastInsertId();
-                $nuevoCliente = new Cliente(null, $idUsuarioInsertado, $dni);
-                $nuevoCliente->insertarCliente();
+                $idUsuarioInsertado = $nuevoUsuario->insertarUsuarioConPerfil($dni);
 
                 $token = Usuario::generarYGuardarToken($idUsuarioInsertado);
-
-                $conexion->commit();
 
                 $arraySalida = [
                     'logged'  => true,
@@ -130,9 +122,6 @@ switch ($accion) {
                 ];
             }
         } catch (Exception $e) {
-            if (isset($conexion) && $conexion->inTransaction()) {
-                $conexion->rollBack();
-            }
             $arraySalida = [
                 'logged'  => false,
                 'success' => false,
@@ -248,28 +237,8 @@ switch ($accion) {
                 // Se recupera el usuario completo para conservar su contraseña cifrada y su rol al modificarlo
                 $usuarioActual = Usuario::buscarPorEmail($usuario->getEmail());
 
-                $conexion = Conexion::getInstancia()->getConexion();
-                $conexion->beginTransaction();
-
-                $usuarioModificado = new Usuario(
-                    $usuarioActual->getId(),
-                    $nombre,
-                    $usuarioActual->getEmail(),
-                    $telefono,
-                    $usuarioActual->getContrasena(),
-                    $usuarioActual->getRol()
-                );
-                $usuarioModificado->modificarUsuario();
-
-                if ($usuario->getRol() === 'cliente') {
-                    $cliente = Cliente::getClienteByUsuarioId($usuario->getId());
-                    if ($cliente) {
-                        $clienteModificado = new Cliente($cliente->getClienteId(), $usuario->getId(), $dni);
-                        $clienteModificado->modificarCliente();
-                    }
-                }
-
-                $conexion->commit();
+                // La clase actualiza 'usuarios' y, si es cliente, su DNI en 'clientes' dentro de una transacción
+                $usuarioActual->actualizarPerfil($nombre, $telefono, $dni);
 
                 $arraySalida = [
                     'logged'  => true,
@@ -278,10 +247,6 @@ switch ($accion) {
                 ];
             }
         } catch (PDOException $e) {
-            if (isset($conexion) && $conexion->inTransaction()) {
-                $conexion->rollBack();
-            }
-
             // 23000 = violación de restricción UNIQUE (DNI ya registrado por otro cliente)
             $mensaje = ($e->getCode() == 23000)
                 ? 'El DNI indicado ya está registrado por otro cliente.'

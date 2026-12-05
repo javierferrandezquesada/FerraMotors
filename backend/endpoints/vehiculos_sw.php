@@ -60,89 +60,38 @@ $arraySalida = [];
 
 switch ($accion) {
 
-    // Lista usuarios aplicando búsqueda opcional y paginación cada 5 registros
-    // Lista vehículos aplicando búsqueda opcional y paginación cada 5 registros
+    // Lista vehículos aplicando búsqueda opcional y paginación cada 5 registros.
+    // El servicio web solo prepara los filtros: las consultas están en la clase Vehiculo.
     case 'listar':
         try {
-            $buscar = trim($datos['buscar'] ?? '');
-            $matricula = trim($datos['matricula'] ?? '');
+            // 1. Filtros que se pasan a la clase
+            $filtros = [
+                'buscar' => trim($datos['buscar'] ?? '')
+            ];
+            if ($usuario->getRol() === 'cliente') {
+                $filtros['cliente_id'] = $cliente->getClienteId();
+            }
 
+            // 2. Paginación: total de registros y número de páginas
             $porPagina = 5;
+            $totalRegistros = Vehiculo::contarVehiculos($filtros);
+            $totalPaginas = max(1, (int)ceil($totalRegistros / $porPagina));
+
             $paginaActual = isset($datos['pagina']) ? (int)$datos['pagina'] : 1;
             if ($paginaActual < 1) {
                 $paginaActual = 1;
             }
-            $offset = ($paginaActual - 1) * $porPagina;
-
-            $conexion = Conexion::getInstancia()->getConexion();
-            $where = "WHERE TRUE";
-            $params = [];
-
-            if ($usuario->getRol() === 'cliente') {
-                $where .= " AND v.cliente_id = :cliente_id";
-                $params[':cliente_id'] = $cliente->getClienteId();
-            }
-
-            if ($matricula !== '') {
-                $where .= " AND v.matricula LIKE :matricula";
-                $params[':matricula'] = '%' . $matricula . '%';
-            }
-
-            if ($buscar !== '') {
-                $where .= " AND (v.matricula LIKE :buscar OR v.marca LIKE :buscar OR v.modelo LIKE :buscar OR u.nombre LIKE :buscar)";
-                $params[':buscar'] = '%' . $buscar . '%';
-            }
-
-            $sqlCount = "SELECT COUNT(*)
-                         FROM vehiculos v
-                         LEFT JOIN clientes cl ON v.cliente_id = cl.id
-                         LEFT JOIN usuarios u ON cl.usuario_id = u.id
-                         $where";
-            $stmtCount = $conexion->prepare($sqlCount);
-            $stmtCount->execute($params);
-            $totalRegistros = (int)$stmtCount->fetchColumn();
-            $totalPaginas = max(1, (int)ceil($totalRegistros / $porPagina));
-
             if ($paginaActual > $totalPaginas) {
                 $paginaActual = $totalPaginas;
-                $offset = ($paginaActual - 1) * $porPagina;
             }
 
-            $sql = "SELECT v.id, v.cliente_id, v.matricula, v.marca, v.modelo, v.anio, v.tipo
-                    FROM vehiculos v
-                    LEFT JOIN clientes cl ON v.cliente_id = cl.id
-                    LEFT JOIN usuarios u ON cl.usuario_id = u.id
-                    $where
-                    ORDER BY v.id DESC";
+            // 3. Solo se pagina si el JS envía 'pagina' (oficina). Página 0 = todos (lista del cliente)
+            $paginaConsulta = isset($datos['pagina']) ? $paginaActual : 0;
+            $listaVehiculos = Vehiculo::obtenerVehiculos($filtros, $paginaConsulta, $porPagina);
 
-            // Solo se pagina si el front envía 'pagina' (panel de oficina)
-            if (isset($datos['pagina'])) {
-                $sql .= " LIMIT :limit OFFSET :offset";
-            }
-
-            $stmt = $conexion->prepare($sql);
-            foreach ($params as $key => $val) {
-                $stmt->bindValue($key, $val);
-            }
-            if (isset($datos['pagina'])) {
-                $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
-                $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-            }
-            $stmt->execute();
-
-            $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            // 4. De objetos Vehiculo a arrays para el JSON
             $vehiculosSalida = [];
-
-            foreach ($filas as $fila) {
-                $v = new Vehiculo(
-                    $fila['id'],
-                    $fila['cliente_id'],
-                    $fila['matricula'],
-                    $fila['marca'],
-                    $fila['modelo'],
-                    $fila['anio'],
-                    $fila['tipo']
-                );
+            foreach ($listaVehiculos as $v) {
                 $propietario = $v->getCliente();
 
                 $vehiculosSalida[] = [

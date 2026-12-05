@@ -37,46 +37,42 @@ $rolesPermitidos = ['cliente', 'oficina', 'mecanico', 'administrador'];
 
 switch ($accion) {
 
-    // Lista usuarios aplicando búsqueda opcional por nombre, email o rol
+    // Lista usuarios con búsqueda opcional por nombre, email o rol y paginación cada 5 registros.
+    // El servicio web solo prepara los filtros: las consultas están en la clase Usuario.
     case 'listar':
         try {
-            $buscar = trim($datos['buscar'] ?? '');
+            // 1. Filtros que se pasan a la clase
+            $filtros = [
+                'buscar' => trim($datos['buscar'] ?? '')
+            ];
 
+            // 2. Paginación: total de registros y número de páginas
             $porPagina = 5;
+            $totalRegistros = Usuario::contarUsuarios($filtros);
+            $totalPaginas = max(1, (int)ceil($totalRegistros / $porPagina));
+
             $paginaActual = isset($datos['pagina']) ? (int)$datos['pagina'] : 1;
             if ($paginaActual < 1) {
                 $paginaActual = 1;
             }
-            $offset = ($paginaActual - 1) * $porPagina;
-
-            $conexion = Conexion::getInstancia()->getConexion();
-            $where = "WHERE TRUE";
-            $params = [];
-
-            if ($buscar !== '') {
-                $where .= " AND (nombre LIKE :buscar OR email LIKE :buscar OR rol LIKE :buscar)";
-                $params[':buscar'] = '%' . $buscar . '%';
+            if ($paginaActual > $totalPaginas) {
+                $paginaActual = $totalPaginas;
             }
 
-            $stmtCount = $conexion->prepare("SELECT COUNT(*) FROM usuarios $where");
-            $stmtCount->execute($params);
-            $totalRegistros = (int)$stmtCount->fetchColumn();
-            $totalPaginas = ceil($totalRegistros / $porPagina);
+            // 3. Los usuarios de la página pedida
+            $listaUsuarios = Usuario::obtenerUsuarios($filtros, $paginaActual, $porPagina);
 
-            $sql = "SELECT id, nombre, email, telefono, rol
-                    FROM usuarios
-                    $where
-                    ORDER BY id ASC
-                    LIMIT :limit OFFSET :offset";
-            $stmt = $conexion->prepare($sql);
-            foreach ($params as $key => $val) {
-                $stmt->bindValue($key, $val);
+            // 4. De objetos Usuario a arrays para el JSON
+            $salida = [];
+            foreach ($listaUsuarios as $u) {
+                $salida[] = [
+                    'id'       => $u->getId(),
+                    'nombre'   => $u->getNombre(),
+                    'email'    => $u->getEmail(),
+                    'telefono' => $u->getTelefono(),
+                    'rol'      => $u->getRol()
+                ];
             }
-            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-            $stmt->execute();
-
-            $salida = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             echo json_encode([
                 'logged'         => true,
@@ -90,27 +86,34 @@ switch ($accion) {
             echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error SQL: ' . $e->getMessage()]);
         }
         break;
+
     // Devuelve los datos básicos de un usuario para la pantalla de edición
     case 'obtener':
         try {
             $idUsuario = isset($datos['id']) ? (int)$datos['id'] : 0;
+            $usuarioEditar = Usuario::obtenerUsuarioById($idUsuario);
 
-            $conexion = Conexion::getInstancia()->getConexion();
-            $stmt = $conexion->prepare("SELECT id, nombre, email, telefono, rol FROM usuarios WHERE id = :id");
-            $stmt->execute([':id' => $idUsuario]);
-            $fila = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$fila) {
+            if (!$usuarioEditar) {
                 echo json_encode(['logged' => true, 'success' => false, 'msg' => 'El usuario indicado no existe.']);
             } else {
-                echo json_encode(['logged' => true, 'success' => true, 'datos' => $fila]);
+                echo json_encode([
+                    'logged'  => true,
+                    'success' => true,
+                    'datos'   => [
+                        'id'       => $usuarioEditar->getId(),
+                        'nombre'   => $usuarioEditar->getNombre(),
+                        'email'    => $usuarioEditar->getEmail(),
+                        'telefono' => $usuarioEditar->getTelefono(),
+                        'rol'      => $usuarioEditar->getRol()
+                    ]
+                ]);
             }
         } catch (PDOException $e) {
             echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error SQL: ' . $e->getMessage()]);
         }
         break;
 
-    // Crea un usuario y su fila asociada en clientes o mecanicos dentro de una transacción
+    // Crea un usuario y su fila asociada en clientes o mecanicos (la transacción está en la clase Usuario)
     case 'crear':
         try {
             $nombre       = trim($datos['nombre'] ?? '');
@@ -131,28 +134,11 @@ switch ($accion) {
                 exit;
             }
 
-            $conexion = Conexion::getInstancia()->getConexion();
-            $conexion->beginTransaction();
-
             $nuevo = new Usuario(null, $nombre, $email, $telefono, $contrasena, $rol);
-            $nuevo->insertarUsuario();
-            $nuevoId = (int)$conexion->lastInsertId();
+            $nuevo->insertarUsuarioConPerfil($dni, $especialidad);
 
-            if ($rol === 'cliente') {
-                $dniFinal = !empty($dni) ? $dni : ('SIN-DNI-' . $nuevoId);
-                $cliente = new Cliente(null, $nuevoId, $dniFinal);
-                $cliente->insertarCliente();
-            } else if ($rol === 'mecanico') {
-                $stmtMec = $conexion->prepare("INSERT INTO mecanicos (usuario_id, especialidad) VALUES (:uid, :esp)");
-                $stmtMec->execute([':uid' => $nuevoId, ':esp' => $especialidad]);
-            }
-
-            $conexion->commit();
             echo json_encode(['logged' => true, 'success' => true, 'msg' => 'Usuario creado correctamente.']);
         } catch (Exception $e) {
-            if (isset($conexion) && $conexion->inTransaction()) {
-                $conexion->rollBack();
-            }
             echo json_encode(['logged' => true, 'success' => false, 'msg' => 'Error al crear usuario: ' . $e->getMessage()]);
         }
         break;

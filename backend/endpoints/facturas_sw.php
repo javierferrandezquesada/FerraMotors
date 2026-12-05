@@ -117,7 +117,6 @@ switch ($accion) {
         break;
 
     // Devuelve citas completadas sin factura previa junto con el cálculo de importes (solo oficina/admin)
-    // Devuelve citas completadas sin factura previa junto con el cálculo de importes (solo oficina/admin)
     case 'citas_pendientes_facturar':
         try {
             if (!in_array($usuario->getRol(), ['oficina', 'administrador'], true)) {

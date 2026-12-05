@@ -433,18 +433,6 @@ input:-webkit-autofill:active {
 }
 
 /* Cabeceras de Tarjeta y Botones Unificados */
-.filaGridPanel {
-    display: flex;
-    gap: 1.25rem;
-}
-
-.tarjetaColumnaFlex {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 300px;
-}
-
 .cabeceraTarjeta {
     display: flex;
     justify-content: space-between;
@@ -504,31 +492,6 @@ input:-webkit-autofill:active {
     line-height: 1.2;
 }
 
-.cuerpoTarjetaScroll {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.itemVehiculo, .itemCita {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: var(--input-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 0.75rem 1rem;
-}
-
-.detallesVehiculo {
-    flex: 1;
-}
-
-.detallesVehiculo h4, .infoCita h4 {
-    font-size: 0.9rem;
-    color: var(--text-light);
-}
-
 .badgeTipo {
     font-size: 0.7rem;
     background-color: rgba(255, 255, 255, 0.1);
@@ -536,29 +499,6 @@ input:-webkit-autofill:active {
     border-radius: 4px;
     margin-left: 0.4rem;
     color: var(--text-muted);
-}
-
-.metaVehiculo, .infoCita p {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-top: 0.2rem;
-}
-
-.principalCita {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-}
-
-.badgeFecha {
-    background-color: #121212;
-    border: 1px solid var(--accent-red);
-    color: var(--accent-red);
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 0.4rem 0.6rem;
-    border-radius: 6px;
-    white-space: nowrap;
 }
 
 /* Badges de Estados */
@@ -589,7 +529,6 @@ input:-webkit-autofill:active {
 }
 
 /* Tablas del Panel */
-.tablaResponsiva,
 .tablaContenedor {
     width: 100%;
     overflow-x: auto;
@@ -673,10 +612,6 @@ input:-webkit-autofill:active {
         width: 100%;
     }
 
-    .filaGridPanel {
-        flex-direction: column;
-    }
-
     .contenedorAutenticacion {
         padding: 0.75rem;
     }
@@ -721,62 +656,6 @@ input:-webkit-autofill:active {
 /* ==========================================================================
    5. COMPONENTES DE GESTIÓN (OFICINA / MECÁNICO / FACTURACIÓN)
    ========================================================================== */
-.oculto {
-    display: none !important;
-}
-
-.gridResumenPanel {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-}
-
-.tarjetaResumen {
-    background-color: var(--card-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--border-color);
-    border-top: 3px solid var(--accent-red);
-    border-radius: 10px;
-    padding: 1rem 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.tarjetaResumen.resumenPendiente {
-    border-top-color: #17A2B8;
-}
-
-.tarjetaResumen.resumenProceso {
-    border-top-color: #FFC107;
-}
-
-.tarjetaResumen.resumenCompletada {
-    border-top-color: #28A745;
-}
-
-.etiquetaResumen {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 700;
-}
-
-.valorResumen {
-    font-size: 1.75rem;
-    color: var(--text-light);
-    font-weight: 700;
-    line-height: 1.1;
-}
-
-.subtituloResumen {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-}
-
 .selectorFiltroPanel {
     padding: 0.45rem 0.85rem;
     background-color: var(--input-bg);
@@ -833,10 +712,6 @@ input:-webkit-autofill:active {
 }
 
 @media (max-width: 768px) {
-    .gridResumenPanel {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
     .infoDetalleCita {
         grid-template-columns: 1fr;
     }
@@ -1173,15 +1048,6 @@ input:-webkit-autofill:active {
         padding: 0 !important;
     }
 
-    #seccionDetalleFactura,
-    #seccionDetalleFacturaCliente {
-        display: block !important;
-        background: #FFFFFF !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-    }
-
     .documentoFactura {
         box-shadow: none !important;
         padding: 0 !important;
@@ -1189,35 +1055,8 @@ input:-webkit-autofill:active {
 }
 
 /* ==========================================================================
-   8. PESTAÑAS DE PANEL Y BUSCADORES DE TABLA
+   8. BUSCADORES DE TABLA
    ========================================================================== */
-.barraPestanasPanel {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-}
-
-.botonPestanaPanel {
-    width: auto;
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: var(--text-muted);
-    padding: 0.35rem 0.8rem;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.botonPestanaPanel:hover,
-.botonPestanaPanel:focus {
-    background-color: var(--accent-red);
-    border-color: var(--accent-red);
-    color: var(--text-light);
-    outline: none;
-}
-
 .inputBuscadorPanel {
     width: 210px;
     max-width: 100%;
@@ -1245,13 +1084,4 @@ input:-webkit-autofill:active {
     .inputBuscadorPanel {
         width: 100%;
     }
-}
-
-/* Separación entre tarjetas KPI, panel de gestión y tabla en Oficina */
-.gridResumenPanel {
-    margin-bottom: 1.25rem;
-}
-
-#seccionGestionCita {
-    margin-bottom: 1.25rem;
 }

@@ -222,44 +222,95 @@ class Cita {
     }
 
     /**
-     * Devuelve un listado de objetos Cita aplicando filtros opcionales.
+     * Monta el WHERE del listado a partir de los filtros que le pasa el servicio web.
+     * Se usa en contarCitas() y en obtenerCitas() para que los dos apliquen el mismo filtro.
      *
-     * @param array $filtros Filtros opcionales ('id', 'cliente_id', 'mecanico_id', 'estado').
-     * @return Cita[] Array de instancias de Cita.
-     * @throws PDOException Si falla la consulta SQL.
+     * @param array $filtros 'id', 'cliente_id', 'mecanico_id' y 'estado'.
+     * @return array ['where' => texto del WHERE, 'params' => valores de la sentencia preparada]
      */
-    public static function obtenerCitas(array $filtros = []): array {
-        $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT c.*
-                FROM citas c
-                INNER JOIN vehiculos v ON c.vehiculo_id = v.id
-                WHERE TRUE";
+    private static function montarFiltros(array $filtros): array {
+        $where = "WHERE TRUE";
         $params = [];
 
         if (!empty($filtros['id'])) {
-            $sql .= " AND c.id = :id";
+            $where .= " AND c.id = :id";
             $params[':id'] = $filtros['id'];
         }
 
+        // Cliente: solo las citas de sus vehículos
         if (!empty($filtros['cliente_id'])) {
-            $sql .= " AND v.cliente_id = :cliente_id";
+            $where .= " AND v.cliente_id = :cliente_id";
             $params[':cliente_id'] = $filtros['cliente_id'];
         }
 
+        // Mecánico: solo las citas que tiene asignadas
         if (!empty($filtros['mecanico_id'])) {
-            $sql .= " AND c.mecanico_id = :mecanico_id";
+            $where .= " AND c.mecanico_id = :mecanico_id";
             $params[':mecanico_id'] = $filtros['mecanico_id'];
         }
 
         if (!empty($filtros['estado'])) {
-            $sql .= " AND c.estado = :estado";
+            $where .= " AND c.estado = :estado";
             $params[':estado'] = $filtros['estado'];
         }
 
-        $sql .= " ORDER BY c.fecha_hora DESC, c.id DESC";
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
+     * Cuenta cuántas citas cumplen los filtros (para calcular el número de páginas).
+     *
+     * @param array $filtros Mismos filtros que obtenerCitas().
+     * @return int Número total de citas encontradas.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function contarCitas(array $filtros = []): int {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $filtro = self::montarFiltros($filtros);
+
+        $sql = "SELECT COUNT(*)
+                FROM citas c
+                INNER JOIN vehiculos v ON c.vehiculo_id = v.id
+                " . $filtro['where'];
 
         $stmt = $conexion->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($filtro['params']);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Devuelve un listado de objetos Cita aplicando filtros opcionales.
+     * Si $pagina es mayor que 0, devuelve solo las de esa página (LIMIT / OFFSET).
+     *
+     * @param array $filtros Filtros opcionales ('id', 'cliente_id', 'mecanico_id', 'estado').
+     * @param int $pagina Página pedida (0 = todas, sin paginar).
+     * @param int $porPagina Registros por página.
+     * @return Cita[] Array de instancias de Cita.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function obtenerCitas(array $filtros = [], int $pagina = 0, int $porPagina = 5): array {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $filtro = self::montarFiltros($filtros);
+
+        $sql = "SELECT c.*
+                FROM citas c
+                INNER JOIN vehiculos v ON c.vehiculo_id = v.id
+                " . $filtro['where'] . "
+                ORDER BY c.fecha_hora DESC, c.id DESC";
+
+        if ($pagina > 0) {
+            $sql .= " LIMIT :limit OFFSET :offset";
+        }
+
+        $stmt = $conexion->prepare($sql);
+        foreach ($filtro['params'] as $clave => $valor) {
+            $stmt->bindValue($clave, $valor);
+        }
+        if ($pagina > 0) {
+            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', ($pagina - 1) * $porPagina, PDO::PARAM_INT);
+        }
+        $stmt->execute();
 
         $citas = [];
         while ($fila = $stmt->fetch(PDO::FETCH_OBJ)) {

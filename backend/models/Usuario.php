@@ -94,15 +94,74 @@ class Usuario {
     }
 
     /**
-     * Devuelve un listado de objetos Usuario con todos los registros de la base de datos.
+     * Monta el WHERE del listado a partir de los filtros que le pasa el servicio web.
+     * Se usa en contarUsuarios() y en obtenerUsuarios() para que los dos apliquen el mismo filtro.
      *
+     * @param array $filtros 'buscar' (texto del buscador).
+     * @return array ['where' => texto del WHERE, 'params' => valores de la sentencia preparada]
+     */
+    private static function montarFiltros(array $filtros): array {
+        $where = "WHERE TRUE";
+        $params = [];
+
+        // Buscador: el texto puede estar en el nombre, el email o el rol
+        if (!empty($filtros['buscar'])) {
+            $where .= " AND (nombre LIKE :buscar OR email LIKE :buscar OR rol LIKE :buscar)";
+            $params[':buscar'] = '%' . $filtros['buscar'] . '%';
+        }
+
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
+     * Cuenta cuántos usuarios cumplen los filtros (para calcular el número de páginas).
+     *
+     * @param array $filtros Mismos filtros que obtenerUsuarios().
+     * @return int Número total de usuarios encontrados.
+     * @throws PDOException Si falla la consulta SQL.
+     */
+    public static function contarUsuarios(array $filtros = []): int {
+        $conexion = Conexion::getInstancia()->getConexion();
+        $filtro = self::montarFiltros($filtros);
+
+        $sql = "SELECT COUNT(*) FROM usuarios " . $filtro['where'];
+
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute($filtro['params']);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Devuelve los usuarios que cumplen los filtros como objetos Usuario (sin contraseña).
+     * Si $pagina es mayor que 0, devuelve solo los de esa página (LIMIT / OFFSET).
+     *
+     * @param array $filtros 'buscar' (texto del buscador).
+     * @param int $pagina Página pedida (0 = todos, sin paginar).
+     * @param int $porPagina Registros por página.
      * @return Usuario[] Array de instancias de Usuario.
      * @throws PDOException Si falla la consulta SQL.
      */
-    public static function obtenerUsuarios(): array {
+    public static function obtenerUsuarios(array $filtros = [], int $pagina = 0, int $porPagina = 5): array {
         $conexion = Conexion::getInstancia()->getConexion();
-        $sql = "SELECT id, nombre, email, telefono, rol FROM usuarios WHERE TRUE";
+        $filtro = self::montarFiltros($filtros);
+
+        $sql = "SELECT id, nombre, email, telefono, rol
+                FROM usuarios
+                " . $filtro['where'] . "
+                ORDER BY id ASC";
+
+        if ($pagina > 0) {
+            $sql .= " LIMIT :limit OFFSET :offset";
+        }
+
         $stmt = $conexion->prepare($sql);
+        foreach ($filtro['params'] as $clave => $valor) {
+            $stmt->bindValue($clave, $valor);
+        }
+        if ($pagina > 0) {
+            $stmt->bindValue(':limit', $porPagina, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', ($pagina - 1) * $porPagina, PDO::PARAM_INT);
+        }
         $stmt->execute();
 
         $usuarios = [];
@@ -393,6 +452,80 @@ class Usuario {
             $this->rol = $nuevoRol;
             $conexion->commit();
             return true;
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Inserta el usuario y, según su rol, su perfil en 'clientes' o 'mecanicos', todo en una transacción.
+     * Lo usan el registro público (auth_sw.php) y el alta de usuarios del administrador (usuarios_sw.php).
+     *
+     * @param string $dni DNI si el rol es 'cliente' (si llega vacío se pone 'SIN-DNI-id').
+     * @param string $especialidad Especialidad si el rol es 'mecanico'.
+     * @return int ID del nuevo usuario.
+     * @throws Exception Si falla algún paso (se deshace todo con rollBack).
+     */
+    public function insertarUsuarioConPerfil(string $dni = '', string $especialidad = 'Mecánica General'): int {
+        $conexion = Conexion::getInstancia()->getConexion();
+
+        try {
+            $conexion->beginTransaction();
+
+            $this->insertarUsuario();
+            $nuevoId = (int)$conexion->lastInsertId();
+            $this->id = $nuevoId;
+
+            if ($this->rol === 'cliente') {
+                $dniFinal = $dni !== '' ? $dni : ('SIN-DNI-' . $nuevoId);
+                $nuevoCliente = new Cliente(null, $nuevoId, $dniFinal);
+                $nuevoCliente->insertarCliente();
+            } else if ($this->rol === 'mecanico') {
+                $nuevoMecanico = new Mecanico(null, $nuevoId, $especialidad);
+                $nuevoMecanico->insertarMecanico();
+            }
+
+            $conexion->commit();
+            return $nuevoId;
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Cambia el nombre y el teléfono del usuario y, si es cliente, su DNI, en una transacción.
+     * El objeto debe venir de buscarPorEmail() para conservar la contraseña cifrada y el rol.
+     *
+     * @param string $nombre Nuevo nombre.
+     * @param string $telefono Nuevo teléfono.
+     * @param string $dni Nuevo DNI (solo se usa si es cliente).
+     * @throws Exception Si falla algún paso (se deshace todo con rollBack).
+     */
+    public function actualizarPerfil(string $nombre, string $telefono, string $dni): void {
+        $conexion = Conexion::getInstancia()->getConexion();
+
+        try {
+            $conexion->beginTransaction();
+
+            $this->nombre = $nombre;
+            $this->telefono = $telefono;
+            $this->modificarUsuario();
+
+            if ($this->rol === 'cliente') {
+                $cliente = Cliente::getClienteByUsuarioId($this->id);
+                if ($cliente) {
+                    $clienteModificado = new Cliente($cliente->getClienteId(), $this->id, $dni);
+                    $clienteModificado->modificarCliente();
+                }
+            }
+
+            $conexion->commit();
         } catch (Exception $e) {
             if ($conexion->inTransaction()) {
                 $conexion->rollBack();

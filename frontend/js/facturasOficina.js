@@ -2,9 +2,6 @@
 
 const URL_FACTURAS_OFICINA_SW = '../../backend/endpoints/facturas_sw.php';
 
-let citasPendientesFacturar = [];
-let facturasOficina = [];
-
 document.addEventListener('DOMContentLoaded', async () => {
     const usuario = await verificarSesion(['oficina', 'administrador']);
     if (!usuario) return;
@@ -35,7 +32,7 @@ async function cargarCitasPendientesFacturar() {
         return;
     }
 
-    citasPendientesFacturar = respuesta.datos || [];
+    const citasPendientesFacturar = respuesta.datos || [];
 
     if (citasPendientesFacturar.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="9">No hay intervenciones completadas pendientes de facturar.</td></tr>';
@@ -77,7 +74,7 @@ async function cargarFacturasOficina() {
         return;
     }
 
-    facturasOficina = respuesta.datos || [];
+    const facturasOficina = respuesta.datos || [];
 
     if (facturasOficina.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="9">No hay facturas emitidas con el filtro actual.</td></tr>';

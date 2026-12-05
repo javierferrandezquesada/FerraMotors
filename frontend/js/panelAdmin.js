@@ -2,9 +2,6 @@
 
 const URL_USUARIOS_ADMIN_SW = '../../backend/endpoints/usuarios_sw.php';
 
-let usuariosCargados = [];
-let paginaUsuariosActual = 1;
-
 document.addEventListener('DOMContentLoaded', async () => {
     const admin = await verificarSesion('administrador');
     if (!admin) return;
@@ -14,7 +11,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const inputBuscarUsuario = document.getElementById('buscarUsuarioAdmin');
     if (inputBuscarUsuario) {
         inputBuscarUsuario.addEventListener('input', () => {
-            paginaUsuariosActual = 1;
             cargarUsuariosAdmin(1);
         });
     }
@@ -24,7 +20,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 // USUARIOS Y ROLES (PAGINACIÓN EN PHP CADA 5 REGISTROS)
 // ============================================================================
 async function cargarUsuariosAdmin(pagina = 1) {
-    paginaUsuariosActual = pagina;
     const buscar = document.getElementById('buscarUsuarioAdmin').value;
     const cuerpoTabla = document.getElementById('cuerpoTablaUsuariosAdmin');
     const divPaginacion = document.getElementById('paginacionUsuariosAdmin');
@@ -32,7 +27,7 @@ async function cargarUsuariosAdmin(pagina = 1) {
     const respuesta = await peticionAPI(URL_USUARIOS_ADMIN_SW, {
         accion: 'listar',
         buscar: buscar,
-        pagina: paginaUsuariosActual
+        pagina: pagina
     });
 
     if (!respuesta || !respuesta.success) {
@@ -40,16 +35,16 @@ async function cargarUsuariosAdmin(pagina = 1) {
         return;
     }
 
-    usuariosCargados = respuesta.datos || [];
+    const usuarios = respuesta.datos || [];
 
-    if (usuariosCargados.length === 0) {
+    if (usuarios.length === 0) {
         cuerpoTabla.innerHTML = '<tr><td colspan="6">No se encontraron usuarios.</td></tr>';
         if (divPaginacion) divPaginacion.innerHTML = '';
         return;
     }
 
     cuerpoTabla.innerHTML = '';
-    usuariosCargados.forEach((u) => {
+    usuarios.forEach((u) => {
         const fila = document.createElement('tr');
         fila.innerHTML = `
             <td>${u.id}</td>
